@@ -1,0 +1,17 @@
+<div
+  class="formly-panel-wrapper"
+  [class.formly-panel-wrapper--radio]="field.type === 'radio'"
+  [class.formly-panel-wrapper--datetime]="field.type === 'datetime'">
+  <div class="formly-panel-wrapper__label-row" *ngIf="(props['externalLabel'] || props.label) && props['show_label'] !== false">
+    <div class="formly-panel-wrapper__label">
+      {{ props['externalLabel'] || props.label }}
+      <span *ngIf="props.required">*</span>
+    </div>
+  </div>
+  <div class="formly-panel-wrapper__help" *ngIf="props['help'] || props['description']">
+    {{ props['help'] || props['description'] }}
+  </div>
+  <div class="formly-panel-wrapper__control">
+    <ng-container #fieldComponent></ng-container>
+  </div>
+</div>

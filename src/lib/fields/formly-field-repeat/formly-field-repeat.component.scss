@@ -1,0 +1,49 @@
+.formly-field-repeat-container {
+  border: 1px solid var(--ion-color-step-250, #cfd2d9);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(11, 25, 44, 0.06), rgba(18, 45, 63, 0.03));
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.custom-container-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ion-color-step-200, #d8d8d8);
+  background: rgba(17, 34, 58, 0.06);
+}
+
+.custom-container-title {
+  font-weight: 500;
+  color: var(--app-text-soft, var(--ion-text-color, inherit));
+}
+
+.custom-container-code {
+  font-size: 12px;
+  color: var(--app-text-muted, var(--ion-color-medium, #6b7280));
+}
+
+.custom-container-help {
+  display: block;
+  margin: 8px 12px 0;
+  color: var(--app-text-muted, var(--ion-color-medium, #6b7280));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.custom-container-body {
+  padding: 8px 10px 2px;
+}
+
+.custom-child-field {
+  margin-bottom: 6px;
+}
+
+/* Align datetime trigger with other field controls inside custom containers. */
+.custom-child-field.is-datetime-field ::ng-deep ion-datetime,
+.custom-child-field.is-datetime-field ::ng-deep ion-datetime-button {
+  margin-inline-start: 0;
+}

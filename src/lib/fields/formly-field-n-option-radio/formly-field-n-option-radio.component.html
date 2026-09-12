@@ -1,0 +1,18 @@
+<ion-list>
+  <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
+  <ion-note class="formly-n-option-description" *ngIf="props.help">
+    {{ props.help }}
+  </ion-note>
+  <ion-radio-group [formControl]="formControl" [ionFormlyAttributes]="field">
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <ion-col *ngFor="let option of radioOptions; trackBy: trackByOptionValue">
+          <ion-item lines="none" [disabled]="option.disabled || formControl.disabled">
+            <ion-radio slot="start" [value]="option.value"></ion-radio>
+            <ion-label>{{ option.label }}</ion-label>
+          </ion-item>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </ion-radio-group>
+</ion-list>

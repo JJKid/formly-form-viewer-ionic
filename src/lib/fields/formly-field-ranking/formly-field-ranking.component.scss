@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+.formly-ranking {
+  display: block;
+}
+
+.formly-ranking-description {
+  display: block;
+  margin: 0 0 8px;
+  padding-inline-start: var(--ion-item-padding-start, 1rem);
+  color: var(--app-text-muted, var(--ion-color-medium, #6b7280));
+  white-space: pre-line;
+}
+
+.formly-ranking-list {
+  display: block;
+}
+
+.formly-ranking-item {
+  --color: var(--app-text-soft, var(--ion-text-color, inherit));
+  cursor: grab;
+}
+
+.formly-ranking-item:active {
+  cursor: grabbing;
+}
+
+.formly-ranking-item.cdk-drag-preview {
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+}
+
+.formly-ranking-item.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.formly-ranking-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+ion-list-header,
+ion-label {
+  color: var(--app-text-soft, var(--ion-text-color, inherit));
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

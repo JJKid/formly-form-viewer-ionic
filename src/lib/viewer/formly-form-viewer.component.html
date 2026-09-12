@@ -1,0 +1,18 @@
+<ion-card class="ffv-card">
+  <ion-card-header *ngIf="previewTitle?.trim()">
+    <ion-card-title>{{ previewTitle }}</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <form class="ffv-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <fieldset class="ffv-capture" [disabled]="submitting" [attr.inert]="submitting ? '' : null" [attr.aria-busy]="submitting">
+      <div class="ffv-theme" [ngClass]="customFieldClass">
+        <formly-form [form]="form" [fields]="effectiveFields" [model]="model" [options]="options"></formly-form>
+      </div>
+
+      <div class="ffv-actions" *ngIf="showSubmitButton && !hasStepperLayout">
+        <ion-button type="submit" [disabled]="submitting" class="ffv-submit-button">{{ submitLabel }}</ion-button>
+      </div>
+      </fieldset>
+    </form>
+  </ion-card-content>
+</ion-card>

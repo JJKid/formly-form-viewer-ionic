@@ -1,0 +1,18 @@
+<div class="formly-field-repeat-container">
+  <div class="custom-container-header">
+    <div class="custom-container-title">{{ containerTitle }}</div>
+    <div class="custom-container-code" *ngIf="field?.key as key">{{ key }}</div>
+  </div>
+  <ion-note class="custom-container-help" *ngIf="props['help'] || props['description']">
+    {{ props['help'] || props['description'] }}
+  </ion-note>
+  <div class="custom-container-body">
+    <div
+      *ngFor="let groupField of groupFields"
+      class="custom-child-field"
+      [class.is-datetime-field]="isDatetimeField(groupField)"
+    >
+      <formly-field [field]="groupField"></formly-field>
+    </div>
+  </div>
+</div>

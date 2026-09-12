@@ -1,0 +1,15 @@
+<ion-list [ionFormlyAttributes]="field">
+  <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
+  <ion-note class="multiple-input-description" *ngIf="props.help">{{ props.help }}</ion-note>
+
+  <ion-item *ngFor="let row of subquestions; trackBy: trackByRow">
+    <ion-label position="stacked">{{ row.label }}</ion-label>
+    <ion-input
+      type="text"
+      [value]="getRowValue(row.code)"
+      [placeholder]="toText(row.placeholder)"
+      [disabled]="formControl.disabled"
+      (ionInput)="onRowInput(row.code, $event)"
+    ></ion-input>
+  </ion-item>
+</ion-list>

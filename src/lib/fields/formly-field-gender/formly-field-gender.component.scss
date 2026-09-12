@@ -1,0 +1,22 @@
+.formly-gender-description {
+  display: block;
+  margin: 4px 16px 10px;
+  color: var(--app-text-muted, var(--ion-color-medium, #aeb9cf));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.gender-option-icon {
+  margin-right: 6px;
+  color: var(--app-text-soft, rgba(220, 232, 255, 0.92));
+}
+
+ion-list-header,
+ion-label {
+  color: var(--app-text-soft, var(--ion-text-color, inherit));
+}
+
+ion-item {
+  --color: var(--app-text-soft, var(--ion-text-color, inherit));
+}

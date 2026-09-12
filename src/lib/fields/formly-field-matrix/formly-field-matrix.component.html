@@ -1,0 +1,94 @@
+<div class="formly-matrix-root" [class.is-disabled]="formControl.disabled">
+  <ion-list-header class="formly-matrix-label" *ngIf="props.label">{{ props.label }}</ion-list-header>
+  <ion-note class="formly-matrix-description" *ngIf="props.help">{{ props.help }}</ion-note>
+
+  <div class="formly-matrix-scroll">
+    <table class="formly-matrix-table" *ngIf="isDualMode()">
+      <thead>
+        <tr>
+          <th rowspan="2" scope="col"></th>
+          <th *ngFor="let column of columns" scope="colgroup"
+            [attr.colspan]="scaleOptions(column.code).length + (props.required ? 0 : 1)">{{ column.label }}</th>
+        </tr>
+        <tr>
+          <ng-container *ngFor="let column of columns">
+            <th *ngFor="let option of scaleOptions(column.code)" scope="col">{{ option.label }}</th>
+            <th *ngIf="!props.required" scope="col">{{ noAnswerLabel }}</th>
+          </ng-container>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of rows">
+          <th scope="row" class="formly-matrix-cell formly-matrix-row-header">{{ row.label }}</th>
+          <ng-container *ngFor="let column of columns">
+            <td *ngFor="let option of scaleOptions(column.code)" class="formly-matrix-cell">
+              <input type="radio" [disabled]="formControl.disabled" class="formly-matrix-native-radio"
+                [name]="field.id + '_' + row.code + '_' + column.code"
+                [checked]="textValue(row.code, column.code) === option.code"
+                [attr.aria-label]="row.label + ' — ' + column.label + ' — ' + option.label"
+                (change)="selectScaleOption(row.code, column.code, option.code)" />
+            </td>
+            <td *ngIf="!props.required" class="formly-matrix-cell">
+              <input type="radio" [disabled]="formControl.disabled" class="formly-matrix-native-radio"
+                [name]="field.id + '_' + row.code + '_' + column.code"
+                [checked]="textValue(row.code, column.code) === ''"
+                [attr.aria-label]="row.label + ' — ' + column.label + ' — ' + noAnswerLabel"
+                (change)="selectScaleOption(row.code, column.code, '')" />
+            </td>
+          </ng-container>
+        </tr>
+      </tbody>
+    </table>
+    <table class="formly-matrix-table" *ngIf="!isDualMode()">
+      <thead>
+        <tr>
+          <th class="formly-matrix-cell formly-matrix-row-header"></th>
+          <th class="formly-matrix-cell" *ngFor="let column of columns">
+            {{ column.label }}
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let row of rows">
+          <th scope="row" class="formly-matrix-cell formly-matrix-row-header">
+            <span class="formly-matrix-row-label" [attr.title]="row.label">{{ row.label }}</span>
+          </th>
+          <td class="formly-matrix-cell" *ngFor="let column of columns">
+            <input *ngIf="isNumberMode()" type="number" [disabled]="formControl.disabled"
+              [attr.min]="props.min" [attr.max]="props.max" [value]="textValue(row.code, column.code)"
+              [attr.aria-label]="row.label + ' - ' + column.label" (input)="onAdvancedInput(row.code, column.code, $event)" />
+            <input
+              *ngIf="isSingleMode()"
+              type="radio"
+              class="formly-matrix-native-radio"
+              [disabled]="formControl.disabled"
+              [name]="'matrix_' + field.key + '_' + row.code"
+              [attr.aria-label]="row.label + ' - ' + column.label"
+              [checked]="isSelected(row.code, column.code)"
+              (change)="selectSingle(row.code, column.code)"
+            />
+
+            <ion-checkbox
+              *ngIf="isMultipleMode()"
+              [disabled]="formControl.disabled"
+              [checked]="isChecked(row.code, column.code)"
+              [attr.aria-label]="row.label + ' - ' + column.label"
+              (ionChange)="onCheckboxChange(row.code, column.code, $event)"
+            ></ion-checkbox>
+
+            <input
+              *ngIf="isTextMode()"
+              type="text"
+              class="formly-matrix-text-input"
+              [disabled]="formControl.disabled"
+              [value]="textValue(row.code, column.code)"
+              [attr.aria-label]="row.label + ' - ' + column.label"
+              (input)="onTextInput(row.code, column.code, $event)"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

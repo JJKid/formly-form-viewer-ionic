@@ -1,0 +1,17 @@
+.formly-n-option-description {
+  display: block;
+  margin: 4px 16px 10px;
+  color: var(--app-text-muted, var(--ion-color-medium, #aeb9cf));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+ion-list-header,
+ion-label {
+  color: var(--app-text-soft, var(--ion-text-color, inherit));
+}
+
+ion-item {
+  --color: var(--app-text-soft, var(--ion-text-color, inherit));
+}

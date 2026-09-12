@@ -1,0 +1,67 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import { FormlyModule } from '@ngx-formly/core';
+import { FormlyIonicModule } from '@ngx-formly/ionic';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+
+import { FormlyFieldRankingComponent } from './formly-field-ranking.component';
+
+describe('FormlyFieldRankingComponent', () => {
+  let component: FormlyFieldRankingComponent;
+  let fixture: ComponentFixture<FormlyFieldRankingComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [FormlyFieldRankingComponent],
+      imports: [DragDropModule, ReactiveFormsModule, FormlyModule.forRoot(), FormlyIonicModule],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(FormlyFieldRankingComponent);
+    component = fixture.componentInstance;
+    const formControl = new FormControl([]);
+    component.field = {
+      key: 'Q_RANK',
+      formControl,
+      model: {},
+      form: new FormGroup({
+        Q_RANK: formControl,
+      }),
+      props: {
+        options: [
+          { code: 'SQ001', value: 'SQ001', label: 'First' },
+          { code: 'SQ002', value: 'SQ002', label: 'Second' },
+          { code: 'SQ003', value: 'SQ003', label: 'Third' },
+        ],
+      },
+    } as any;
+  });
+
+  it('keeps the ranking unanswered until a person chooses options', () => {
+    component.ngOnInit();
+
+    expect(component.formControl.value).toEqual([]);
+    component.addOption(component.availableOptions[1]);
+    expect(component.formControl.value).toEqual(['SQ002']);
+    component.removeOption(0);
+    expect(component.formControl.value).toEqual([]);
+  });
+
+  it('should move options using button actions', () => {
+    component.formControl.setValue(['SQ001', 'SQ002', 'SQ003']);
+    component.ngOnInit();
+
+    component.moveDown(0);
+
+    expect(component.formControl.value).toEqual(['SQ002', 'SQ001', 'SQ003']);
+  });
+
+  it('should render ranking options without depending on the component context in trackBy', () => {
+    component.formControl.setValue(['SQ001', 'SQ002', 'SQ003']);
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const renderedOptions = fixture.nativeElement.querySelectorAll('.formly-ranking-item');
+    expect(renderedOptions.length).toBe(3);
+  });
+});

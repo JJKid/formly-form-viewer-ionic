@@ -1,0 +1,36 @@
+<ion-list [ionFormlyAttributes]="field">
+  <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
+  <ion-note class="checkbox-with-text-description" *ngIf="props.help">{{ props.help }}</ion-note>
+
+  <ng-container *ngFor="let option of checkboxOptions; trackBy: trackByOption">
+    <ion-item>
+      <ion-checkbox
+        slot="start"
+        [checked]="isSelected(option)"
+        [disabled]="option.disabled || formControl.disabled"
+        (ionChange)="onToggleOption(!!$any($event).detail?.checked, option)"
+      ></ion-checkbox>
+      <ion-label>{{ option.label }}</ion-label>
+    </ion-item>
+
+    <ion-item class="checkbox-with-text-extra" *ngIf="props.otherWithComment && isOtherOption(option)">
+      <ion-label position="stacked">{{ otherValueLabel }}</ion-label>
+      <ion-input
+        [disabled]="option.disabled || formControl.disabled || !isOtherSelected"
+        [value]="otherValue"
+        [placeholder]="otherValuePlaceholder"
+        (ionInput)="updateOtherValue(toText($any($event).detail?.value))"
+      ></ion-input>
+    </ion-item>
+
+    <ion-item class="checkbox-with-text-extra">
+      <ion-label position="stacked">{{ commentPlaceholder }}</ion-label>
+      <ion-input
+        [disabled]="option.disabled || formControl.disabled || !isCommentEnabled(option)"
+        [value]="getComment(option)"
+        [placeholder]="commentPlaceholder"
+        (ionInput)="updateComment(option, toText($any($event).detail?.value))"
+      ></ion-input>
+    </ion-item>
+  </ng-container>
+</ion-list>

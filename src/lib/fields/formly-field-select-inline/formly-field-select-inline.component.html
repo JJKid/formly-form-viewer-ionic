@@ -1,0 +1,56 @@
+<div [ionFormlyAttributes]="field" class="formly-select-inline-root">
+  <ng-container *ngIf="!isMultiple; else multipleTemplate">
+    <ion-list class="formly-select-inline-group">
+      <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
+      <ion-note class="formly-select-inline-description" *ngIf="props.help">{{ props.help }}</ion-note>
+      <ion-item
+        *ngFor="let option of selectOptions; trackBy: trackByOption"
+        [disabled]="option.disabled || formControl.disabled"
+      >
+        <ion-checkbox
+          slot="start"
+          [checked]="isSingleChecked(option.value)"
+          [disabled]="option.disabled || formControl.disabled"
+          (ionChange)="onToggleSingle(!!$any($event).detail?.checked, option.value)"
+        ></ion-checkbox>
+        <ion-label>{{ option.label }}</ion-label>
+      </ion-item>
+    </ion-list>
+  </ng-container>
+
+  <ng-template #multipleTemplate>
+    <ion-list class="formly-select-inline-group">
+      <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
+      <ion-note class="formly-select-inline-description" *ngIf="props.help">{{ props.help }}</ion-note>
+      <ion-item *ngFor="let option of selectOptions; trackBy: trackByOption" [disabled]="option.disabled || formControl.disabled">
+        <ion-checkbox
+          slot="start"
+          [checked]="isChecked(option.value)"
+          [disabled]="option.disabled || formControl.disabled"
+          (ionChange)="onToggleMultiple(!!$any($event).detail?.checked, option.value)"
+        ></ion-checkbox>
+        <ion-label>{{ option.label }}</ion-label>
+      </ion-item>
+    </ion-list>
+  </ng-template>
+
+  <ion-item class="formly-select-inline-extra" *ngIf="showOtherCommentInput">
+    <ion-label position="stacked">{{ otherLabel }}</ion-label>
+    <ion-input
+      [disabled]="formControl.disabled || !isOtherSelected"
+      [value]="otherComment"
+      [placeholder]="otherPlaceholder"
+      (ionInput)="updateOtherComment(toText($any($event).detail?.value))"
+    ></ion-input>
+  </ion-item>
+
+  <ion-item class="formly-select-inline-extra" *ngIf="showSelectionCommentInput">
+    <ion-label position="stacked">{{ selectionCommentLabel }}</ion-label>
+    <ion-input
+      [disabled]="formControl.disabled"
+      [value]="selectionComment"
+      [placeholder]="selectionCommentPlaceholder"
+      (ionInput)="updateSelectionComment(toText($any($event).detail?.value))"
+    ></ion-input>
+  </ion-item>
+</div>

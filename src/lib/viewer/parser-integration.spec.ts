@@ -1,0 +1,236 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { IonicModule } from '@ionic/angular';
+import { FormlyModule, FormlyFieldConfig, FormlyFormOptions } from '@ngx-formly/core';
+import { transformSurveyToFormly } from 'formly-form-parser';
+import { parseSurveyStructure, SurveyStructureField, SurveyStructureMatrix } from 'survey-structure';
+import { FormlyIonicControlsModule, withFormlyIonicControls } from '../ionic-controls.module';
+import { FormlyViewerComponent } from './formly-form-viewer.component';
+
+/** Test parser output after JSON transport, not manually maintained copies of Formly fields. */
+describe('Ionic viewer with published parser output', () => {
+  let fixture: ComponentFixture<FormlyViewerComponent>;
+  let viewer: FormlyViewerComponent;
+
+  const publication = (fields: SurveyStructureField[]): FormlyFieldConfig[] => JSON.parse(JSON.stringify(
+    transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }).formlyFields,
+  ));
+  const matrixField = (mode: SurveyStructureMatrix['mode']): SurveyStructureField => parseSurveyStructure({
+    contractVersion: '2.0.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
+      matrix: mode === 'dual-single'
+        ? { mode, rows: [{ code: 'R1', label: 'Row 1' }], columns: [
+          { code: 'S0', label: 'Scale 1', options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }] },
+          { code: 'S1', label: 'Scale 2', options: [{ code: 'B1', label: 'Option 3' }, { code: 'B2', label: 'Option 4' }] },
+        ] }
+        : { mode, rows: [{ code: 'R1', label: 'Row 1' }], columns: [
+          { code: 'C1', label: 'Column 1' }, { code: 'C2', label: 'Column 2' },
+        ] },
+    }],
+  }).fields[0];
+
+  const render = (fields: SurveyStructureField[], model: Record<string, unknown> = {}, options: FormlyFormOptions = {}) => {
+    fixture = TestBed.createComponent(FormlyViewerComponent);
+    viewer = fixture.componentInstance;
+    fixture.componentRef.setInput('fields', publication(fields));
+    fixture.componentRef.setInput('model', model);
+    fixture.componentRef.setInput('options', options);
+    fixture.detectChanges();
+  };
+  const element = <T extends HTMLElement>(selector: string, index = 0): T => {
+    const result = fixture.nativeElement.querySelectorAll(selector)[index] as T;
+    expect(result).withContext(selector).toBeTruthy();
+    return result;
+  };
+  const click = (selector: string, index = 0) => {
+    element(selector, index).click(); fixture.detectChanges();
+  };
+  const inputValue = (value: string, selector = 'input[type="text"]') => {
+    const input = element<HTMLInputElement>(selector);
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true })); fixture.detectChanges();
+  };
+  const check = (checked: boolean, index = 0) => {
+    element('ion-checkbox', index).dispatchEvent(new CustomEvent('ionChange', { detail: { checked }, bubbles: true }));
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [FormlyViewerComponent, FormlyIonicControlsModule,
+      IonicModule.forRoot({ animated: false }), FormlyModule.forRoot(withFormlyIonicControls()), NoopAnimationsModule],
+    }).compileComponents();
+  });
+
+  it('renders a single matrix and captures its selected column code', () => {
+    render([matrixField('single')]);
+    expect(fixture.nativeElement.querySelectorAll('input[type="radio"]').length).toBe(2);
+    click('input[type="radio"]', 1);
+    expect(viewer.model['MATRIX']).toEqual({ R1: 'C2' });
+    expect(viewer.model['MATRIX_R1']).toBe('C2');
+  });
+
+  it('hydrates flat encoded answers and never selects N simply because it is nonempty', () => {
+    render([{ ...matrixField('multiple'), responseEncoding: { selectedValue: 'Y', unselectedValue: 'N' } }],
+      { MATRIX_R1_C1: 'N', MATRIX_R1_C2: 'Y' });
+    expect(element<HTMLElement & { checked: boolean }>('ion-checkbox').checked).toBeFalse();
+    expect(element<HTMLElement & { checked: boolean }>('ion-checkbox', 1).checked).toBeTrue();
+    check(true);
+    expect(viewer.model['MATRIX_R1_C1']).toBe('Y');
+    check(false, 1);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 'Y', C2: 'N' } });
+  });
+
+  it('uses boolean selection defaults without answering untouched matrix cells', () => {
+    render([matrixField('multiple')]);
+    expect(viewer.model['MATRIX'] == null).toBeTrue();
+    check(true);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: true } });
+    check(false);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: false } });
+    expect(viewer.model['MATRIX_R1_C2']).toBeUndefined();
+  });
+
+  it('honors inverted boolean encoding instead of assuming true means selected', () => {
+    render([{ ...matrixField('multiple'), responseEncoding: { selectedValue: false, unselectedValue: true } }],
+      { MATRIX: { R1: { C1: false, C2: true } } });
+    expect(element<HTMLElement & { checked: boolean }>('ion-checkbox').checked).toBeTrue();
+    expect(element<HTMLElement & { checked: boolean }>('ion-checkbox', 1).checked).toBeFalse();
+    check(false);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: true, C2: true } });
+  });
+
+  it('renders text matrix inputs and preserves their row/column answers', () => {
+    render([matrixField('text')]);
+    expect(fixture.nativeElement.querySelectorAll('input[type="text"]').length).toBe(2);
+    inputValue('Answer text');
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 'Answer text' } });
+  });
+
+  it('restores numeric matrix validation after JSON and preserves zero and an explicit empty cell', () => {
+    render([{ ...matrixField('number'), validation: { min: 0, max: 3, integer: true } }]);
+    inputValue('0', 'input[type="number"]');
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 0 } });
+    expect(viewer.form.valid).toBeTrue();
+    for (const invalid of ['-1', '4', '1.5']) {
+      inputValue(invalid, 'input[type="number"]');
+      expect(viewer.form.get('MATRIX')?.hasError('matrixCells')).withContext(invalid).toBeTrue();
+    }
+    inputValue('', 'input[type="number"]');
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: null } });
+    expect(viewer.form.valid).toBeTrue();
+  });
+
+  it('renders independent scales and rejects using the other scale option codes', () => {
+    render([{ ...matrixField('dual-single'), required: true }]);
+    expect(fixture.nativeElement.querySelectorAll('th[scope="colgroup"]').length).toBe(2);
+    expect(viewer.form.get('MATRIX')?.hasError('matrixCells')).toBeTrue();
+    click('input[type="radio"]', 1);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { S0: 'A2' } });
+    expect(viewer.form.valid).toBeFalse();
+    click('input[type="radio"]', 2);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { S0: 'A2', S1: 'B1' } });
+    expect(viewer.form.valid).toBeTrue();
+    viewer.form.get('MATRIX')?.setValue({ R1: { S0: 'B1', S1: 'B1' } });
+    expect(viewer.form.get('MATRIX')?.hasError('matrixCells')).toBeTrue();
+  });
+
+  it('offers a localized empty answer for each optional scale', () => {
+    render([matrixField('dual-single')]);
+    fixture.componentRef.setInput('locale', 'es-MX'); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Sin respuesta');
+    expect(fixture.nativeElement.querySelectorAll('input[type="radio"]').length).toBe(6);
+    click('input[type="radio"]'); click('input[type="radio"]', 2);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { S0: '' } });
+    expect(viewer.form.valid).toBeTrue();
+  });
+
+  for (const mode of ['single', 'multiple', 'text'] as const) {
+    it(`does not accept empty ${mode} matrix rows as complete required answers`, () => {
+      render([{ ...matrixField(mode), required: true }]);
+      viewer.form.get('MATRIX')?.setValue({ R1: {} });
+      expect(viewer.form.get('MATRIX')?.hasError('matrixCells')).toBeTrue();
+    });
+  }
+
+  const ranking: SurveyStructureField = { id: 'rank', code: 'RANK', type: 'ranking', label: 'Ranking', required: true,
+    options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }],
+    validation: { minSelections: 1, maxSelections: 1 } };
+
+  it('starts ranking unanswered and captures only the chosen subset with shared validation limits', () => {
+    render([ranking]);
+    expect(viewer.model['RANK'] == null).toBeTrue();
+    expect(viewer.form.valid).toBeFalse();
+    click('ion-item[button]');
+    expect(viewer.model['RANK']).toEqual(['A1']);
+    expect(viewer.form.valid).toBeTrue();
+    click('ion-item[button]');
+    expect(viewer.model['RANK']).toEqual(['A1', 'A2']);
+    expect(viewer.form.get('RANK')?.hasError('maxSelections')).toBeTrue();
+    click('.formly-ranking-actions ion-button');
+    expect(viewer.model['RANK']).toEqual(['A2']);
+  });
+
+  it('keeps a preloaded partial ranking and allows reordering selected items', () => {
+    render([{ ...ranking, validation: { maxSelections: 2 } }], { RANK: ['A2'] });
+    expect(fixture.nativeElement.querySelectorAll('.formly-ranking-item').length).toBe(1);
+    click('ion-item[button]');
+    expect(viewer.model['RANK']).toEqual(['A2', 'A1']);
+    click('.formly-ranking-item:nth-child(2) .formly-ranking-actions ion-button', 1);
+    expect(viewer.model['RANK']).toEqual(['A1', 'A2']);
+  });
+
+  it('keeps captured answers, the form and host options when labels or locale change', () => {
+    const field: SurveyStructureField = { id: 'name', code: 'NAME', type: 'short-text', label: 'Name' };
+    const options = { formState: { hostContext: 'keep' } };
+    render([field], { NAME: 'Captured answer' }, options);
+    const originalForm = viewer.form;
+    fixture.componentRef.setInput('fields', publication([{ ...field, label: 'New label' }]));
+    fixture.componentRef.setInput('locale', 'es'); fixture.detectChanges();
+    expect(viewer.model['NAME']).toBe('Captured answer');
+    expect(viewer.form.get('NAME')?.value).toBe('Captured answer');
+    expect(viewer.form).toBe(originalForm);
+    expect(viewer.options).toBe(options);
+    expect(viewer.submitLabel).toBe('Enviar');
+  });
+
+  it('executes the generated positive visibility condition as a Formly hide expression', () => {
+    render([
+      { id: 'age', code: 'AGE', type: 'number', label: 'Age' },
+      { id: 'follow', code: 'FOLLOW', type: 'short-text', label: 'Follow-up', visibility: { condition: {
+        type: 'comparison', responseReference: { fieldCode: 'AGE' }, operator: 'greater-than-or-equal', value: 18,
+      } } },
+    ]);
+    expect(viewer.effectiveFields[1].hide).toBeTrue();
+    viewer.form.get('AGE')?.setValue(18); fixture.detectChanges();
+    expect(viewer.effectiveFields[1].hide).toBeFalse();
+    expect(viewer.effectiveFields[1].expressions?.['hide']).toContain('AGE');
+  });
+
+  it('uses canonical defaults only when a captured answer is absent', () => {
+    const fields = parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+      fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
+    }).fields;
+    render(fields, { MATRIX: { R1: { C1: 0 } } });
+    expect(viewer.form.get('MATRIX')?.value).toEqual({ R1: { C1: 0 } });
+    expect(element<HTMLInputElement>('input[type="number"]').value).toBe('0');
+  });
+
+  it('initializes a declared matrix default after JSON transport when no answer exists', () => {
+    render(parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+      fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
+    }).fields);
+    expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 2 } });
+    expect(element<HTMLInputElement>('input[type="number"]').value).toBe('2');
+  });
+
+  it('blocks submission and disables the capture area while the host is saving', () => {
+    render([{ id: 'name', code: 'NAME', type: 'short-text', label: 'Name' }]);
+    const submitted = jasmine.createSpy('submitted'); viewer.submitForm.subscribe(submitted);
+    fixture.componentRef.setInput('submitting', true); fixture.detectChanges();
+    viewer.onSubmit();
+    expect(submitted).not.toHaveBeenCalled();
+    expect(element<HTMLFieldSetElement>('fieldset').disabled).toBeTrue();
+    expect(element<HTMLElement & { disabled: boolean }>('.ffv-submit-button').disabled).toBeTrue();
+    fixture.componentRef.setInput('submitting', false); fixture.detectChanges(); viewer.onSubmit();
+    expect(submitted).toHaveBeenCalledTimes(1);
+  });
+});

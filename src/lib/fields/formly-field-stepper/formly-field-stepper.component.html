@@ -1,0 +1,90 @@
+<div class="ls-stepper" [ionFormlyAttributes]="field">
+  <div class="ls-stepper-card" *ngIf="showWelcomeScreen">
+    <h3 class="ls-stepper-title">{{ welcomeTitle }}</h3>
+    <div class="ls-stepper-rich-text" *ngIf="props.surveyTitle">
+      <p><strong>{{ props.surveyTitle }}</strong></p>
+    </div>
+    <div class="ls-stepper-rich-text" *ngIf="props.surveyDescription" [innerHTML]="props.surveyDescription"></div>
+    <div class="ls-stepper-rich-text" [innerHTML]="props.welcomeText"></div>
+    <div class="ls-stepper-rich-text" *ngIf="props.policyNotice" [innerHTML]="props.policyNotice"></div>
+    <ion-button class="ls-stepper-primary" type="button" (click)="startSurvey()">
+      {{ startButtonLabel }}
+    </ion-button>
+  </div>
+
+  <div class="ls-stepper-card" *ngIf="showCompletionScreen">
+    <h3 class="ls-stepper-title">{{ completionTitle }}</h3>
+    <div class="ls-stepper-rich-text" *ngIf="completionWarningCodes.length">
+      <p *ngFor="let warningCode of completionWarningCodes">{{ warningCode }}</p>
+    </div>
+    <div class="ls-stepper-rich-text" *ngIf="didNotSaveCode">
+      <p>{{ didNotSaveCode }}</p>
+    </div>
+    <div class="ls-stepper-rich-text" [innerHTML]="completionEndText"></div>
+    <ion-button class="ls-stepper-primary" type="button" (click)="goBackToSurvey()">
+      {{ completionBackButtonLabel }}
+    </ion-button>
+  </div>
+
+  <ng-container *ngIf="!showWelcomeScreen && !showCompletionScreen">
+    <div class="ls-stepper-progress" *ngIf="props.showProgress">
+      <div class="ls-stepper-progress-track">
+        <div class="ls-stepper-progress-fill" [style.width.%]="progressValue * 100"></div>
+      </div>
+    </div>
+
+    <div class="ls-stepper-status" *ngIf="props.questionIndex && hasSteps">
+      {{ stepCounterLabel }}
+    </div>
+
+    <div class="ls-stepper-section-info" *ngIf="props.showGroupInfo && currentStep as step">
+      <h3 class="ls-stepper-title" *ngIf="props.showGroupName !== false">{{ step.props?.label }}</h3>
+      <p class="ls-stepper-description" *ngIf="props.showGroupDescription !== false && step.props?.description">
+        {{ step.props?.description }}
+      </p>
+    </div>
+
+    <div class="ls-stepper-step-body" *ngIf="currentStep as step">
+      <formly-field [field]="step"></formly-field>
+    </div>
+
+    <div class="ls-stepper-actions" *ngIf="hasSteps">
+      <ion-button
+        type="button"
+        fill="outline"
+        color="medium"
+        (click)="previousStep()"
+        [disabled]="!canGoPrevious"
+      >
+        {{ previousButtonLabel }}
+      </ion-button>
+
+      <ion-button
+        type="button"
+        class="ls-stepper-primary"
+        *ngIf="canGoNext"
+        (click)="nextStep()"
+        [disabled]="!isStepValid(currentStep)"
+      >
+        {{ nextButtonLabel }}
+      </ion-button>
+
+      <ion-button
+        *ngIf="isLastStep"
+        type="button"
+        class="ls-stepper-primary"
+        [disabled]="!isStepValid(currentStep)"
+        (click)="submitFromStepper($event)"
+      >
+        {{ submitButtonLabel }}
+      </ion-button>
+    </div>
+
+    <div class="ls-stepper-validation" *ngIf="pendingRequiredFieldLabels.length">
+      <p>{{ pendingRequiredHint }}</p>
+      <ul>
+        <li *ngFor="let label of pendingRequiredFieldLabels">{{ label }}</li>
+      </ul>
+    </div>
+  </ng-container>
+</div>

@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.ffv-card {
+  margin: 0;
+  box-shadow: none;
+}
+
+.ffv-form {
+  display: block;
+}
+
+.ffv-capture {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.ffv-theme {
+  --ffv-field-gap: 0.9rem;
+}
+
+.ffv-theme formly-field {
+  display: block;
+  margin: 0 !important;
+  min-width: 0;
+}
+
+.ffv-theme .formly-form > formly-field + formly-field,
+.ffv-theme .formly-form formly-group > formly-field + formly-field {
+  margin-top: var(--ffv-field-gap) !important;
+}
+
+.ffv-actions {
+  margin-top: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.ffv-submit-button {
+  width: 100%;
+}
