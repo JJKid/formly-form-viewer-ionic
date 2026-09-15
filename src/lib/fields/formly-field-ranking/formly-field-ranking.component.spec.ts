@@ -13,15 +13,8 @@ describe('FormlyFieldRankingComponent', () => {
   let fixture: ComponentFixture<FormlyFieldRankingComponent>;
 
   beforeAll(async () => {
-    // Load Ionic's lazy button before Angular synchronously binds its ARIA attributes.
+    // Register custom elements without warming a button: rendering must also work cold.
     await defineCustomElements(window);
-    const button = document.createElement('ion-button');
-    document.body.appendChild(button);
-    try {
-      await button.componentOnReady();
-    } finally {
-      button.remove();
-    }
   });
 
   beforeEach(async () => {

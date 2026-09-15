@@ -26,29 +26,29 @@
       <ion-badge slot="start">{{ index + 1 }}</ion-badge>
       <ion-label>{{ option.label }}</ion-label>
       <div slot="end" class="formly-ranking-actions">
-        <ion-button fill="clear" type="button" [disabled]="formControl.disabled"
-          [attr.aria-label]="spanish ? 'Quitar del orden' : 'Remove from ranking'" (click)="removeOption(index)">
+        <ion-button fill="clear" type="button" [disabled]="formControl.disabled" (click)="removeOption(index)">
           <span aria-hidden="true">−</span>
+          <span class="cdk-visually-hidden">{{ spanish ? 'Quitar del orden' : 'Remove from ranking' }}</span>
         </ion-button>
         <ion-button
           fill="clear"
           size="small"
           type="button"
-          [attr.aria-label]="spanish ? 'Subir opción' : 'Move item up'"
           [disabled]="formControl.disabled || option.disabled || index === 0"
           (click)="moveUp(index)"
         >
           <span aria-hidden="true">↑</span>
+          <span class="cdk-visually-hidden">{{ spanish ? 'Subir opción' : 'Move item up' }}</span>
         </ion-button>
         <ion-button
           fill="clear"
           size="small"
           type="button"
-          [attr.aria-label]="spanish ? 'Bajar opción' : 'Move item down'"
           [disabled]="formControl.disabled || option.disabled || index === rankingOptions.length - 1"
           (click)="moveDown(index)"
         >
           <span aria-hidden="true">↓</span>
+          <span class="cdk-visually-hidden">{{ spanish ? 'Bajar opción' : 'Move item down' }}</span>
         </ion-button>
       </div>
     </ion-item>

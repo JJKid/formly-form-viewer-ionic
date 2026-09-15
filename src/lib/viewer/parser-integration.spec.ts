@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IonicModule } from '@ionic/angular';
+import { defineCustomElements } from '@ionic/core/loader';
 import { FormlyModule, FormlyFieldConfig, FormlyFormOptions } from '@ngx-formly/core';
 import { transformSurveyToFormly } from 'formly-form-parser';
 import { parseSurveyStructure, SurveyStructureField, SurveyStructureMatrix } from 'survey-structure';
@@ -11,6 +12,11 @@ import { FormlyViewerComponent } from './formly-form-viewer.component';
 describe('Ionic viewer with published parser output', () => {
   let fixture: ComponentFixture<FormlyViewerComponent>;
   let viewer: FormlyViewerComponent;
+
+  beforeAll(async () => {
+    // Keep Ionic registered but cold so initial rendering cannot depend on another suite.
+    await defineCustomElements(window);
+  });
 
   const publication = (fields: SurveyStructureField[]): FormlyFieldConfig[] => JSON.parse(JSON.stringify(
     transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
@@ -169,10 +175,25 @@ describe('Ionic viewer with published parser output', () => {
     expect(viewer.model['RANK']).toEqual(['A2']);
   });
 
-  it('keeps a preloaded partial ranking and allows reordering selected items', () => {
+  it('keeps a preloaded partial ranking and allows reordering selected items', async () => {
     render([{ ...ranking, validation: { maxSelections: 2 } }], { RANK: ['A2'] });
+    await Promise.all(Array.from(fixture.nativeElement.querySelectorAll('ion-button') as NodeListOf<HTMLIonButtonElement>,
+      button => button.componentOnReady()));
     expect(fixture.nativeElement.querySelectorAll('.formly-ranking-item').length).toBe(1);
+    const actionLabels = () => Array.from(fixture.nativeElement.querySelectorAll('.formly-ranking-actions .cdk-visually-hidden') as NodeListOf<HTMLElement>,
+      label => label.textContent?.trim());
+    expect(actionLabels()).toEqual(['Remove from ranking', 'Move item up', 'Move item down']);
+    const label = element<HTMLElement>('.formly-ranking-actions .cdk-visually-hidden');
+    const button = element<HTMLIonButtonElement>('.formly-ranking-actions ion-button');
+    const contentSlot = button.shadowRoot?.querySelector<HTMLSlotElement>('button slot:not([name])');
+    expect(contentSlot?.assignedElements()).toContain(label);
+    expect(getComputedStyle(label).position).toBe('absolute');
+    expect(getComputedStyle(label).width).toBe('1px');
+    expect(label.closest('[aria-hidden="true"]')).toBeNull();
+    fixture.componentRef.setInput('locale', 'es-MX'); fixture.detectChanges();
+    expect(actionLabels()).toEqual(['Quitar del orden', 'Subir opción', 'Bajar opción']);
     click('ion-item[button]');
+    await fixture.whenStable();
     expect(viewer.model['RANK']).toEqual(['A2', 'A1']);
     click('.formly-ranking-item:nth-child(2) .formly-ranking-actions ion-button', 1);
     expect(viewer.model['RANK']).toEqual(['A1', 'A2']);
