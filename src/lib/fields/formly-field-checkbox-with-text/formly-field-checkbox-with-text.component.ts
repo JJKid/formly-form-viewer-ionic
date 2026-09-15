@@ -261,6 +261,7 @@ export class FormlyFieldCheckboxWithTextComponent extends FieldType<FieldTypeCon
 
   private get fieldKey(): string | null {
     const rawKey = this.field.key;
+    if (Array.isArray(rawKey) && rawKey.length === 1) return String(rawKey[0]);
     if (typeof rawKey === 'string') {
       return rawKey;
     }

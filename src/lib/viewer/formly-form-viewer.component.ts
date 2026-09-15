@@ -1,4 +1,4 @@
-import { buildFormlyMatrixValidators, buildFormlySelectionValidators } from 'formly-form-parser';
+import { buildFormlyMatrixValidators, buildFormlySelectionValidators, buildFormlyScalarValidators, removeHiddenMatrixResponses } from 'formly-form-parser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -67,7 +67,7 @@ export class FormlyViewerComponent implements OnChanges {
     if (!this.form.valid) {
       return;
     }
-    this.submitForm.emit({ ...this.model });
+    this.submitForm.emit(removeHiddenMatrixResponses(this.model, this.effectiveFields));
   }
 
   get resolvedLocale(): string {
@@ -193,6 +193,7 @@ export class FormlyViewerComponent implements OnChanges {
         ...this.sanitizeValidatorContainer(field.validators),
         ...buildFormlySelectionValidators(field.props),
         ...buildFormlyMatrixValidators(field.props),
+        ...buildFormlyScalarValidators(field.props),
       },
       asyncValidators: this.sanitizeValidatorContainer(field.asyncValidators),
     };

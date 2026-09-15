@@ -1,6 +1,7 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import { IonicModule } from '@ionic/angular';
+import { defineCustomElements } from '@ionic/core/loader';
 import { FormlyModule } from '@ngx-formly/core';
 import { FormlyIonicModule } from '@ngx-formly/ionic';
 import { DragDropModule } from '@angular/cdk/drag-drop';
@@ -11,11 +12,22 @@ describe('FormlyFieldRankingComponent', () => {
   let component: FormlyFieldRankingComponent;
   let fixture: ComponentFixture<FormlyFieldRankingComponent>;
 
+  beforeAll(async () => {
+    // Load Ionic's lazy button before Angular synchronously binds its ARIA attributes.
+    await defineCustomElements(window);
+    const button = document.createElement('ion-button');
+    document.body.appendChild(button);
+    try {
+      await button.componentOnReady();
+    } finally {
+      button.remove();
+    }
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FormlyFieldRankingComponent],
-      imports: [DragDropModule, ReactiveFormsModule, FormlyModule.forRoot(), FormlyIonicModule],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [IonicModule.forRoot({ animated: false }), DragDropModule, ReactiveFormsModule, FormlyModule.forRoot(), FormlyIonicModule],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FormlyFieldRankingComponent);
@@ -57,9 +69,11 @@ describe('FormlyFieldRankingComponent', () => {
     expect(component.formControl.value).toEqual(['SQ002', 'SQ001', 'SQ003']);
   });
 
-  it('should render ranking options without depending on the component context in trackBy', () => {
+  it('should render ranking options without depending on the component context in trackBy', async () => {
     component.formControl.setValue(['SQ001', 'SQ002', 'SQ003']);
     expect(() => fixture.detectChanges()).not.toThrow();
+    // Let Ionic finish hydrating its elements before TestBed removes the fixture.
+    await fixture.whenStable();
 
     const renderedOptions = fixture.nativeElement.querySelectorAll('.formly-ranking-item');
     expect(renderedOptions.length).toBe(3);

@@ -35,11 +35,14 @@ export class FormlyFieldMatrixComponent extends FieldType<FieldTypeConfig<Matrix
     let answer = this.formControl.value;
     for (const row of this.rows) {
       for (const column of this.isSingleMode() ? [undefined] : this.columns.map(item => item.code)) {
-        const value = this.cellValue(row.code, column);
+        const flatKey = this.flatKey(row.code, column);
+        const nested = getMatrixResponseValue(answer, row.code, column);
+        const value = nested !== undefined ? nested : this.model?.[flatKey];
         if (value !== undefined) answer = setMatrixResponseValue(answer, row.code, column, value as string | number | boolean | null);
+        if (this.model) delete this.model[flatKey];
       }
     }
-    if (answer !== this.formControl.value) this.formControl.setValue(answer, { emitEvent: false });
+    if (answer !== this.formControl.value) this.formControl.setValue(answer);
   }
 
   isChecked(row: string, column: string): boolean {
@@ -68,8 +71,7 @@ export class FormlyFieldMatrixComponent extends FieldType<FieldTypeConfig<Matrix
     if (code === '' || this.scaleOptions(column).some(option => option.code === code)) this.writeCell(row, column, code);
   }
   private cellValue(row: string, column?: string): unknown {
-    const nested = getMatrixResponseValue(this.formControl.value, row, column);
-    return nested !== undefined ? nested : this.model?.[this.flatKey(row, column)];
+    return getMatrixResponseValue(this.formControl.value, row, column);
   }
   private flatKey(row: string, column?: string): string {
     return [String(this.field.key), row, column].filter(value => value !== undefined).join('_');
@@ -77,7 +79,6 @@ export class FormlyFieldMatrixComponent extends FieldType<FieldTypeConfig<Matrix
   private writeCell(row: string, column: string | undefined, value: string | number | boolean | null): void {
     if (this.formControl.disabled) return;
     this.formControl.setValue(setMatrixResponseValue(this.formControl.value, row, column, value));
-    if (this.model) this.model[this.flatKey(row, column)] = value;
     this.formControl.markAsDirty();
     this.formControl.markAsTouched();
   }

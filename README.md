@@ -1,5 +1,7 @@
 # formly-form-viewer-ionic
 
+English | [Español](README.es.md)
+
 Ionic controls for answering generated Formly surveys. The host owns design, access permissions and response persistence.
 
 ## Register the controls
@@ -34,6 +36,8 @@ Import the standalone `FormlyViewerComponent` in the component that displays a s
 
 `fields` is a `FormlyFieldConfig[]`: obtain it from `transformSurveyToFormly(survey).formlyFields` or a generated Formly publication. `answers` holds the person's current answers. The viewer keeps that model when fields or the interface language change.
 
+The host must register the generated control names. Form Builder uses `typeMap: { custom: 'repeat' }` for neutral `custom` containers; a direct parser consumer must supply that mapping or register its own `custom` control.
+
 A survey option `{ code: 'A1', label: 'Option 1' }` becomes a Formly option whose selected value is `'A1'`. The label is what the person reads; the dictionary can translate the stored code later. Empty answers remain empty, not an automatic negative response.
 
 ## Supported capture controls
@@ -46,7 +50,7 @@ The host must set `saving` before asynchronous persistence and clear it after th
 
 ## Verification
 
-The dependency manifest and lockfile target npm releases. The current checks used the exact local release archives for `survey-structure@3.0.0` and `formly-form-parser@2.0.0`; their archive checksums are recorded in the lockfile. A fresh `npm ci` requires those releases to be available on npm. Do not substitute older releases or bypass peer dependency checks.
+The dependency manifest and lockfile target npm releases. The current checks used the exact local release archives for `survey-structure@3.0.0` and `formly-form-parser@2.0.0`; their archive checksums are recorded in the lockfile. A fresh `npm ci` requires those releases to be available on npm. Publication is paused. Do not substitute older releases or bypass peer dependency checks.
 
 ```sh
 npm run test:ci

@@ -7,5 +7,6 @@
   "allowedNonPeerDependencies": [
     "formly-form-parser",
     "survey-structure"
-  ]
+  ],
+  "assets": ["README.es.md"]
 }

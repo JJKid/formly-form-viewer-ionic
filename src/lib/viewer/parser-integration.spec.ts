@@ -13,7 +13,7 @@ describe('Ionic viewer with published parser output', () => {
   let viewer: FormlyViewerComponent;
 
   const publication = (fields: SurveyStructureField[]): FormlyFieldConfig[] => JSON.parse(JSON.stringify(
-    transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }).formlyFields,
+    transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
   ));
   const matrixField = (mode: SurveyStructureMatrix['mode']): SurveyStructureField => parseSurveyStructure({
     contractVersion: '2.0.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
@@ -65,7 +65,7 @@ describe('Ionic viewer with published parser output', () => {
     expect(fixture.nativeElement.querySelectorAll('input[type="radio"]').length).toBe(2);
     click('input[type="radio"]', 1);
     expect(viewer.model['MATRIX']).toEqual({ R1: 'C2' });
-    expect(viewer.model['MATRIX_R1']).toBe('C2');
+    expect(viewer.model['MATRIX_R1']).toBeUndefined();
   });
 
   it('hydrates flat encoded answers and never selects N simply because it is nonempty', () => {
@@ -74,7 +74,7 @@ describe('Ionic viewer with published parser output', () => {
     expect(element<HTMLElement & { checked: boolean }>('ion-checkbox').checked).toBeFalse();
     expect(element<HTMLElement & { checked: boolean }>('ion-checkbox', 1).checked).toBeTrue();
     check(true);
-    expect(viewer.model['MATRIX_R1_C1']).toBe('Y');
+    expect(viewer.model['MATRIX_R1_C1']).toBeUndefined();
     check(false, 1);
     expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 'Y', C2: 'N' } });
   });
@@ -232,5 +232,52 @@ describe('Ionic viewer with published parser output', () => {
     expect(element<HTMLElement & { disabled: boolean }>('.ffv-submit-button').disabled).toBeTrue();
     fixture.componentRef.setInput('submitting', false); fixture.detectChanges(); viewer.onSubmit();
     expect(submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores integer validation from JSON and preserves literal punctuation', () => {
+    render([{ id: 'i', code: 'I.N[0]', type: 'number', label: 'Integer', validation: { integer: true } }]);
+    const control = viewer.form.get(['I.N[0]'])!;
+    expect(control).toBeTruthy();
+    const submitted = jasmine.createSpy('submitted'); viewer.submitForm.subscribe(submitted);
+    control.setValue(1.5); fixture.detectChanges(); viewer.onSubmit();
+    expect(control.hasError('integer')).toBeTrue();
+    expect(submitted).not.toHaveBeenCalled();
+    control.setValue(2); fixture.detectChanges();
+    expect(viewer.model['I.N[0]']).toBe(2);
+    expect(viewer.model['I']).toBeUndefined();
+    expect(viewer.form.valid).toBeTrue();
+  });
+
+  it('evaluates custom child conditions against root and sibling answers', () => {
+    render([{ id: 'root', code: 'ROOT', label: 'Root', type: 'short-text' }, {
+      id: 'block', code: 'BLOCK', label: 'Block', type: 'custom', childrenFields: [
+        { id: 'child', code: 'CHILD', label: 'Child', type: 'short-text' },
+        { id: 'dep', code: 'DEP', label: 'Dependent', type: 'short-text', visibility: { condition: {
+          type: 'all', conditions: [
+            { type: 'answered', responseReference: { fieldCode: 'ROOT' } },
+            { type: 'answered', responseReference: { fieldCode: 'CHILD' } },
+          ],
+        } } },
+      ],
+    }]);
+    const dependent = viewer.effectiveFields[1].fieldGroup![1];
+    expect(dependent.hide).toBeTrue();
+    viewer.form.get('ROOT')?.setValue('yes');
+    viewer.form.get(['BLOCK', 'CHILD'])?.setValue('ready'); fixture.detectChanges();
+    expect(dependent.hide).toBeFalse();
+  });
+
+  it('hiding a matrix cannot revive the removed answer through a flat alias', () => {
+    render([{ id: 'root', code: 'ROOT', label: 'Root', type: 'number' },
+      { ...matrixField('number'), visibility: { condition: { type: 'comparison',
+        responseReference: { fieldCode: 'ROOT' }, operator: 'equals', value: 1 } } },
+    ], { ROOT: 1, MATRIX_R1_C1: 7 });
+    expect(viewer.form.get('MATRIX')?.value).toEqual({ R1: { C1: 7 } });
+    expect(viewer.model['MATRIX_R1_C1']).toBeUndefined();
+    viewer.form.get('ROOT')?.setValue(0); fixture.detectChanges();
+    expect(viewer.model['MATRIX']).toBeUndefined();
+    expect(viewer.model['MATRIX_R1_C1']).toBeUndefined();
+    viewer.form.get('ROOT')?.setValue(1); fixture.detectChanges();
+    expect(viewer.form.get('MATRIX')?.value == null).toBeTrue();
   });
 });

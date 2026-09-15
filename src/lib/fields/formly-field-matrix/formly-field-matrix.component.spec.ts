@@ -32,7 +32,8 @@ describe('FormlyFieldMatrixComponent', () => {
     expect(model['Q01_R1_C1']).toBeUndefined();
     expect(component.formControl.value).toBeNull();
     component.selectMultiple('R1', 'C1', false);
-    expect(model['Q01_R1_C1']).toBe('N');
+    expect(component.formControl.value).toEqual({ R1: { C1: 'N' } });
+    expect(model['Q01_R1_C1']).toBeUndefined();
   });
 
   it('keeps two scale labels separate even when their option code is identical', () => {
@@ -52,5 +53,15 @@ describe('FormlyFieldMatrixComponent', () => {
     expect(component.formControl.value).toEqual({ R1: { '0': '', '1': 'A1' } });
     expect(fixture.nativeElement.querySelectorAll('select').length).toBe(0);
     expect(fixture.nativeElement.querySelectorAll('input[type=radio]').length).toBe(4);
+  });
+
+  it('preserves an explicitly empty cell over a stale flat alias', () => {
+    const model: Record<string, unknown> = { Q_R_C: 7 };
+    component.field = { key: 'Q', model, formControl: new FormControl({ R: { C: null } }), props: {
+      matrix: { mode: 'number', rows: [{ code: 'R', label: 'Row' }], columns: [{ code: 'C', label: 'Column' }] },
+    } } as never;
+    component.ngOnInit();
+    expect(component.formControl.value).toEqual({ R: { C: null } });
+    expect(model['Q_R_C']).toBeUndefined();
   });
 });

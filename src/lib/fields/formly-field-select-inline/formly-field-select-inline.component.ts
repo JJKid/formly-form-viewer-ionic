@@ -274,6 +274,7 @@ export class FormlyFieldSelectInlineComponent extends FieldType<FieldTypeConfig<
   }
 
   private get fieldKey(): string | null {
+    if (Array.isArray(this.field.key) && this.field.key.length === 1) return String(this.field.key[0]);
     if (typeof this.field.key === 'string') {
       return this.field.key;
     }

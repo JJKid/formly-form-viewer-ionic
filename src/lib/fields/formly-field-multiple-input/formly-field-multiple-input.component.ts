@@ -136,6 +136,7 @@ export class FormlyFieldMultipleInputComponent extends FieldType<FieldTypeConfig
     if (!code) {
       return null;
     }
+    if (Array.isArray(this.field.key) && this.field.key.length === 1) return `${this.field.key[0]}_${code}`;
     if (typeof this.field.key === 'string') {
       return `${this.field.key}_${code}`;
     }
