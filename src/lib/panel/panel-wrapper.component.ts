@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { FieldWrapper } from '@ngx-formly/core';
 
 @Component({
@@ -7,6 +7,7 @@ import { FieldWrapper } from '@ngx-formly/core';
   templateUrl: './panel-wrapper.component.html',
   styleUrls: ['./panel-wrapper.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Default,
 })
 export class PanelWrapperComponent extends FieldWrapper {
 }

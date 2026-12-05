@@ -1,3 +1,4 @@
+import { NgZone, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IonicModule } from '@ionic/angular';
@@ -79,6 +80,7 @@ describe('Ionic viewer with published parser output', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [FormlyViewerComponent, FormlyIonicControlsModule,
       IonicModule.forRoot({ animated: false }), FormlyModule.forRoot(withFormlyIonicControls()), NoopAnimationsModule],
+      providers: [provideZoneChangeDetection()],
     }).compileComponents();
   });
 
@@ -229,7 +231,7 @@ describe('Ionic viewer with published parser output', () => {
     expect(viewer.submitLabel).toBe('Enviar');
   });
 
-  it('executes the generated positive visibility condition as a Formly hide expression', () => {
+  it('executes the generated positive visibility condition as a Formly hide expression', async () => {
     render([
       { id: 'age', code: 'AGE', type: 'number', label: 'Age' },
       { id: 'follow', code: 'FOLLOW', type: 'short-text', label: 'Follow-up', visibility: { condition: {
@@ -237,7 +239,9 @@ describe('Ionic viewer with published parser output', () => {
       } } },
     ]);
     expect(viewer.effectiveFields[1].hide).toBeTrue();
-    viewer.form.get('AGE')?.setValue(18); fixture.detectChanges();
+    TestBed.inject(NgZone).run(() => viewer.form.get('AGE')?.setValue(18));
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(viewer.effectiveFields[1].hide).toBeFalse();
     expect(viewer.effectiveFields[1].expressions?.['hide']).toContain('AGE');
   });
@@ -285,7 +289,7 @@ describe('Ionic viewer with published parser output', () => {
     expect(viewer.form.valid).toBeTrue();
   });
 
-  it('evaluates custom child conditions against root and sibling answers', () => {
+  it('evaluates custom child conditions against root and sibling answers', async () => {
     render([{ id: 'root', code: 'ROOT', label: 'Root', type: 'short-text' }, {
       id: 'block', code: 'BLOCK', label: 'Block', type: 'custom', childrenFields: [
         { id: 'child', code: 'CHILD', label: 'Child', type: 'short-text' },
@@ -299,22 +303,30 @@ describe('Ionic viewer with published parser output', () => {
     }]);
     const dependent = viewer.effectiveFields[1].fieldGroup![1];
     expect(dependent.hide).toBeTrue();
-    viewer.form.get('ROOT')?.setValue('yes');
-    viewer.form.get(['BLOCK', 'CHILD'])?.setValue('ready'); fixture.detectChanges();
+    TestBed.inject(NgZone).run(() => {
+      viewer.form.get('ROOT')?.setValue('yes');
+      viewer.form.get(['BLOCK', 'CHILD'])?.setValue('ready');
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(dependent.hide).toBeFalse();
   });
 
-  it('hiding a matrix cannot revive the removed answer through a flat alias', () => {
+  it('hiding a matrix cannot revive the removed answer through a flat alias', async () => {
     render([{ id: 'root', code: 'ROOT', label: 'Root', type: 'number' },
       { ...matrixField('number'), visibility: { condition: { type: 'comparison',
         responseReference: { fieldCode: 'ROOT' }, operator: 'equals', value: 1 } } },
     ], { ROOT: 1, MATRIX_R1_C1: 7 });
     expect(viewer.form.get('MATRIX')?.value).toEqual({ R1: { C1: 7 } });
     expect(viewer.model['MATRIX_R1_C1']).toBeUndefined();
-    viewer.form.get('ROOT')?.setValue(0); fixture.detectChanges();
+    TestBed.inject(NgZone).run(() => viewer.form.get('ROOT')?.setValue(0));
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(viewer.model['MATRIX']).toBeUndefined();
     expect(viewer.model['MATRIX_R1_C1']).toBeUndefined();
-    viewer.form.get('ROOT')?.setValue(1); fixture.detectChanges();
+    TestBed.inject(NgZone).run(() => viewer.form.get('ROOT')?.setValue(1));
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(viewer.form.get('MATRIX')?.value == null).toBeTrue();
   });
 
