@@ -1,3 +1,4 @@
+import { isFormlyTimerNavigationBlocked, registerFormlyTimerAdvance } from 'formly-form-parser';
 import { Component, DoCheck, ElementRef, OnDestroy } from '@angular/core';
 import { FieldType, FieldTypeConfig, FormlyFieldConfig, FormlyFieldProps } from '@ngx-formly/core';
 import { getFormlyUiDictionary } from '../../i18n/formly-ui.i18n';
@@ -47,6 +48,8 @@ interface StepperProps extends FormlyFieldProps {
   styleUrls: ['./formly-field-stepper.component.scss'],
 })
 export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<StepperProps>> implements DoCheck, OnDestroy {
+  private timerAdvanceField?: FormlyFieldConfig;
+  private unregisterTimerAdvance?: () => void;
   private navigationTimer?: ReturnType<typeof setTimeout>;
   readonly isStepValid = isStepValid;
   readonly markCurrentStepTouched = markCurrentStepTouched;
@@ -77,7 +80,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   get canGoPrevious(): boolean {
-    if (!this.allowPrevious) {
+    if (!this.allowPrevious || isFormlyTimerNavigationBlocked(this.currentStep, 'previous', true)) {
       return false;
     }
     const activeIndex = this.activeStepIndex;
@@ -86,6 +89,10 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
     }
     const position = this.visibleStepIndexes.indexOf(activeIndex);
     return position > 0;
+  }
+
+  get timerBlocksNext(): boolean {
+    return isFormlyTimerNavigationBlocked(this.currentStep, 'next', true);
   }
 
   get canGoNext(): boolean {
@@ -237,6 +244,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
 
   ngOnDestroy(): void {
     this.cancelPendingNavigation();
+    this.unregisterTimerAdvance?.();
   }
 
   private cancelPendingNavigation(): void {
@@ -246,6 +254,21 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
 
   ngDoCheck(): void {
     this.refreshStepStateSnapshots();
+    if (this.field !== this.timerAdvanceField) {
+      this.unregisterTimerAdvance?.();
+      this.timerAdvanceField = this.field;
+      this.unregisterTimerAdvance = registerFormlyTimerAdvance(this.field, () => this.advanceOnExpiry());
+    }
+  }
+
+  private advanceOnExpiry(): void {
+    this.cancelPendingNavigation();
+    this.refreshStepStateSnapshots();
+    const step = this.currentStep;
+    this.markCurrentStepTouched(step);
+    if (!this.isStepValid(step) || this.timerBlocksNext) return;
+    if (this.isLastStep) this.submitFromStepper();
+    else this.goNextIfAvailable();
   }
 
   startSurvey(): void {
@@ -271,7 +294,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   nextStep(): void {
-    if (this.navigationTimer) return;
+    if (this.navigationTimer || this.timerBlocksNext) return;
     const delayMs = Math.max(0, Number(this.props.navigationDelay ?? 0)) * 1000;
     if (delayMs > 0) {
       this.navigationTimer = setTimeout(() => {
@@ -283,8 +306,9 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
     this.goNextIfAvailable();
   }
 
-  submitFromStepper(event: Event): void {
-    const trigger = event?.target as HTMLElement | null;
+  submitFromStepper(event?: Event): void {
+    if (this.timerBlocksNext) return;
+    const trigger = (event?.target as HTMLElement | undefined) ?? this.hostElementRef.nativeElement;
     this.markCurrentStepTouched(this.currentStep);
     if (!this.form.valid) {
       return;
@@ -308,7 +332,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   trackByStep = (index: number): number => index;
 
   private goNextIfAvailable(): void {
-    if (!this.canGoNext) {
+    if (!this.canGoNext || this.timerBlocksNext || !this.isStepValid(this.currentStep)) {
       return;
     }
     const activeIndex = this.activeStepIndex;

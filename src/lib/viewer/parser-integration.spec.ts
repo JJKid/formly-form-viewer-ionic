@@ -1,9 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IonicModule } from '@ionic/angular';
 import { defineCustomElements } from '@ionic/core/loader';
 import { FormlyModule, FormlyFieldConfig, FormlyFormOptions } from '@ngx-formly/core';
-import { transformSurveyToFormly } from 'formly-form-parser';
+import { generatePublicationFields, transformSurveyToFormly } from 'formly-form-parser';
 import { parseSurveyStructure, SurveyStructureField, SurveyStructureMatrix } from 'survey-structure';
 import { FormlyIonicControlsModule, withFormlyIonicControls } from '../ionic-controls.module';
 import { FormlyViewerComponent } from './formly-form-viewer.component';
@@ -18,11 +18,27 @@ describe('Ionic viewer with published parser output', () => {
     await defineCustomElements(window);
   });
 
+  const timerPublication = (action: 'advance' | 'warn-and-advance' | 'lock-answer', required = false, disablePrevious = true) => {
+    const survey = parseSurveyStructure({
+      surveyStructureVersion: '2.1.0', id: 'timer-test', settings: { layout: 'question' },
+      fields: [
+        { id: 'before', code: 'BEFORE', type: 'display', label: 'Before the timed question' },
+        { id: 'timer', code: 'TIMED', type: 'short-text', label: 'Timed question', required,
+          timer: { seconds: 3, action, expiryMessage: 'The time is up', expiryMessageSeconds: 2,
+            disableNext: true, disablePrevious,
+            warnings: [{ secondsBeforeExpiry: 1, message: 'Almost over ({TIME})' }] },
+          ...(required ? { responseValidation: { responseFormatPattern: '^ok$' } } : {}) },
+        { id: 'after', code: 'AFTER', type: 'display', label: 'After the timed question' },
+      ],
+    });
+    return JSON.parse(JSON.stringify(generatePublicationFields(survey, { locale: 'en' }))) as FormlyFieldConfig[];
+  };
+
   const publication = (fields: SurveyStructureField[]): FormlyFieldConfig[] => JSON.parse(JSON.stringify(
-    transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
+    transformSurveyToFormly({ surveyStructureVersion: '2.1.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
   ));
   const matrixField = (mode: SurveyStructureMatrix['mode']): SurveyStructureField => parseSurveyStructure({
-    contractVersion: '2.0.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
+    surveyStructureVersion: '2.1.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
       matrix: mode === 'dual-single'
         ? { mode, rows: [{ code: 'R1', label: 'Row 1' }], columns: [
           { code: 'S0', label: 'Scale 1', options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }] },
@@ -112,7 +128,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('restores numeric matrix validation after JSON and preserves zero and an explicit empty cell', () => {
-    render([{ ...matrixField('number'), validation: { min: 0, max: 3, integer: true } }]);
+    render([{ ...matrixField('number'), responseValidation: { min: 0, max: 3, integer: true } }]);
     inputValue('0', 'input[type="number"]');
     expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 0 } });
     expect(viewer.form.valid).toBeTrue();
@@ -159,7 +175,7 @@ describe('Ionic viewer with published parser output', () => {
 
   const ranking: SurveyStructureField = { id: 'rank', code: 'RANK', type: 'ranking', label: 'Ranking', required: true,
     options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }],
-    validation: { minSelections: 1, maxSelections: 1 } };
+    responseValidation: { minSelections: 1, maxSelections: 1 } };
 
   it('starts ranking unanswered and captures only the chosen subset with shared validation limits', () => {
     render([ranking]);
@@ -176,7 +192,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('keeps a preloaded partial ranking and allows reordering selected items', async () => {
-    render([{ ...ranking, validation: { maxSelections: 2 } }], { RANK: ['A2'] });
+    render([{ ...ranking, responseValidation: { maxSelections: 2 } }], { RANK: ['A2'] });
     await Promise.all(Array.from(fixture.nativeElement.querySelectorAll('ion-button') as NodeListOf<HTMLIonButtonElement>,
       button => button.componentOnReady()));
     expect(fixture.nativeElement.querySelectorAll('.formly-ranking-item').length).toBe(1);
@@ -227,7 +243,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('uses canonical defaults only when a captured answer is absent', () => {
-    const fields = parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+    const fields = parseSurveyStructure({ surveyStructureVersion: '2.1.0', id: 'test',
       fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
     }).fields;
     render(fields, { MATRIX: { R1: { C1: 0 } } });
@@ -236,7 +252,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('initializes a declared matrix default after JSON transport when no answer exists', () => {
-    render(parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+    render(parseSurveyStructure({ surveyStructureVersion: '2.1.0', id: 'test',
       fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
     }).fields);
     expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 2 } });
@@ -256,7 +272,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('restores integer validation from JSON and preserves literal punctuation', () => {
-    render([{ id: 'i', code: 'I.N[0]', type: 'number', label: 'Integer', validation: { integer: true } }]);
+    render([{ id: 'i', code: 'I.N[0]', type: 'number', label: 'Integer', responseValidation: { integer: true } }]);
     const control = viewer.form.get(['I.N[0]'])!;
     expect(control).toBeTruthy();
     const submitted = jasmine.createSpy('submitted'); viewer.submitForm.subscribe(submitted);
@@ -301,4 +317,65 @@ describe('Ionic viewer with published parser output', () => {
     viewer.form.get('ROOT')?.setValue(1); fixture.detectChanges();
     expect(viewer.form.get('MATRIX')?.value == null).toBeTrue();
   });
+
+  const mountTimer = (action: 'advance' | 'warn-and-advance' | 'lock-answer', required = false, disablePrevious = true) => {
+    render([]);
+    fixture.componentRef.setInput('fields', timerPublication(action, required, disablePrevious));
+    fixture.detectChanges();
+    click('.ls-stepper-actions ion-button', 1);
+  };
+
+  it('blocks navigation during the countdown, shows notices and advances after the expiry message', fakeAsync(() => {
+    mountTimer('warn-and-advance');
+    expect(element('[role="timer"]').textContent).toContain('0:03');
+    expect(element<HTMLElement & { disabled: boolean }>('.ls-stepper-actions ion-button', 0).disabled).toBeTrue();
+    expect(element<HTMLElement & { disabled: boolean }>('.ls-stepper-actions ion-button', 1).disabled).toBeTrue();
+    tick(2_000); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Almost over (0:01)');
+    tick(1_000); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('The time is up');
+    tick(1_999); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer')).toBeTruthy();
+    tick(1); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.survey-display-text')?.textContent).toContain('After the timed question');
+    fixture.destroy();
+  }));
+
+  it('keeps the normal required and format validators when auto-advance is requested', fakeAsync(() => {
+    mountTimer('advance', true);
+    const control = viewer.form.get('TIMED')!;
+    expect(control.hasError('required')).toBeTrue();
+    control.setValue('wrong');
+    expect(control.hasError('responseFormatPattern') || control.hasError('pattern')).toBeTrue();
+    tick(3_000); fixture.detectChanges();
+    expect(control.touched).toBeTrue();
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer')).toBeTruthy();
+    control.setValue('ok'); fixture.detectChanges();
+    click('.ls-stepper-actions ion-button', 1);
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('locks interaction at the deadline while preserving the answer and its validation', fakeAsync(() => {
+    mountTimer('lock-answer', true);
+    const control = viewer.form.get('TIMED')!;
+    control.setValue('ok');
+    tick(3_000); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer [inert]')).toBeTruthy();
+    expect(control.enabled).toBeTrue();
+    expect(control.value).toBe('ok');
+    expect(element<HTMLElement & { disabled: boolean }>('.ls-stepper-actions ion-button', 1).disabled).toBeFalse();
+    fixture.destroy();
+  }));
+
+  it('disposes an unexpired timer when the respondent returns to the previous question', fakeAsync(() => {
+    mountTimer('advance', false, false);
+    click('.ls-stepper-actions ion-button');
+    expect(fixture.nativeElement.querySelector('formly-ionic-question-timer')).toBeNull();
+    tick(4_000); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.survey-display-text')?.textContent).toContain('Before the timed question');
+    fixture.destroy();
+  }));
+
 });
