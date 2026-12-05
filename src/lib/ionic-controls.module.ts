@@ -1,3 +1,4 @@
+import { FormlyFieldDateDropdownComponent } from './fields/formly-field-date-dropdown.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -21,6 +22,8 @@ import { FormlyFieldStepperComponent } from './fields/formly-field-stepper/forml
 /** Register capture controls; survey design and persistence remain in the host. */
 export function withFormlyIonicControls(): ConfigOption {
   return { types: [
+    { name: 'date-dropdown', component: FormlyFieldDateDropdownComponent },
+    { name: 'month-day', component: FormlyFieldDateDropdownComponent },
     { name: 'checkboxWithText', component: FormlyFieldCheckboxWithTextComponent },
     { name: 'gender', component: FormlyFieldGenderComponent },
     { name: 'matrix', component: FormlyFieldMatrixComponent },
@@ -37,7 +40,7 @@ export function withFormlyIonicControls(): ConfigOption {
 }
 
 @NgModule({
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, DragDropModule, IonicModule, FormlyModule, FormlyIonicModule, PanelWrapperModule],
+  imports: [FormlyFieldDateDropdownComponent, CommonModule, FormsModule, ReactiveFormsModule, DragDropModule, IonicModule, FormlyModule, FormlyIonicModule, PanelWrapperModule],
   declarations: [FormlyFieldCheckboxWithTextComponent, FormlyFieldGenderComponent, FormlyFieldMatrixComponent, FormlyFieldMultipleInputComponent, FormlyFieldNOptionRadioComponent, FormlyFieldRankingComponent, FormlyFieldRepeatComponent, FormlyFieldSelectInlineComponent, FormlyFieldStepperComponent],
   exports: [FormlyFieldCheckboxWithTextComponent, FormlyFieldGenderComponent, FormlyFieldMatrixComponent, FormlyFieldMultipleInputComponent, FormlyFieldNOptionRadioComponent, FormlyFieldRankingComponent, FormlyFieldRepeatComponent, FormlyFieldSelectInlineComponent, FormlyFieldStepperComponent, FormlyModule, FormlyIonicModule, PanelWrapperModule],
 })

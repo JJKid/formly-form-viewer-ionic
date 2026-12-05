@@ -1,3 +1,4 @@
+import type { SurveyStructureRendering } from 'survey-structure';
 import { Component, OnInit } from '@angular/core';
 import { FieldType, FieldTypeConfig, FormlyFieldProps } from '@ngx-formly/core';
 
@@ -11,6 +12,8 @@ interface MultipleInputProps extends FormlyFieldProps {
   label?: string;
   help?: string;
   subquestions?: MultipleInputRow[];
+  numericSlider?: SurveyStructureRendering['numericSlider'];
+  locale?: string;
 }
 
 @Component({
@@ -29,6 +32,10 @@ export class FormlyFieldMultipleInputComponent extends FieldType<FieldTypeConfig
 
   get subquestions(): MultipleInputRow[] {
     return Array.isArray(this.props.subquestions) ? this.props.subquestions : [];
+  }
+
+  get clearSliderLabel(): string {
+    return this.props.locale?.startsWith('es') ? 'Borrar valor' : 'Clear value';
   }
 
   trackByRow(index: number, row: MultipleInputRow): string {
@@ -57,14 +64,14 @@ export class FormlyFieldMultipleInputComponent extends FieldType<FieldTypeConfig
     nextValue[normalizedCode] = value;
     this.formControl.setValue(nextValue);
     this.setFlatValue(normalizedCode, value);
+    this.formControl.markAsDirty();
+    this.formControl.markAsTouched();
+    this.formControl.updateValueAndValidity();
   }
 
   onRowInput(code: string, event: Event): void {
     const value = this.extractInputValue(event);
     this.updateRowValue(code, value);
-    this.formControl.markAsDirty();
-    this.formControl.markAsTouched();
-    this.formControl.updateValueAndValidity();
   }
 
   private extractInputValue(event: Event): string {

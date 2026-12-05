@@ -4,6 +4,17 @@
 
   <ion-item *ngFor="let row of subquestions; trackBy: trackByRow">
     <ion-label position="stacked">{{ row.label }}</ion-label>
+    <ng-container *ngIf="props.numericSlider as slider; else textInput">
+      <input type="range" [attr.aria-label]="row.label" [disabled]="formControl.disabled || props.readonly"
+        [min]="slider.min" [max]="slider.max" [step]="slider.step"
+        [value]="getRowValue(row.code) || (slider.start ?? slider.min)"
+        (input)="onRowInput(row.code, $event)"
+        (pointerup)="getRowValue(row.code) || (onRowInput(row.code, $event))" />
+      <output>{{ getRowValue(row.code) || '—' }}</output>
+      <button *ngIf="getRowValue(row.code)" type="button" [disabled]="formControl.disabled || props.readonly"
+        (click)="updateRowValue(row.code, '')" [attr.aria-label]="clearSliderLabel + ': ' + row.label">{{ clearSliderLabel }}</button>
+    </ng-container>
+    <ng-template #textInput>
     <ion-input
       type="text"
       [value]="getRowValue(row.code)"
@@ -11,5 +22,6 @@
       [disabled]="formControl.disabled"
       (ionInput)="onRowInput(row.code, $event)"
     ></ion-input>
+    </ng-template>
   </ion-item>
 </ion-list>
