@@ -1,5 +1,7 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { resolveNumericSlider } from 'formly-form-parser';
 import type { SurveyStructureRendering } from 'survey-structure';
-import { Component, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, DestroyRef, inject, OnInit } from '@angular/core';
 import { FieldType, FieldTypeConfig, FormlyFieldProps } from '@ngx-formly/core';
 
 interface MultipleInputRow {
@@ -14,6 +16,7 @@ interface MultipleInputProps extends FormlyFieldProps {
   subquestions?: MultipleInputRow[];
   numericSlider?: SurveyStructureRendering['numericSlider'];
   locale?: string;
+  integer?: boolean;
 }
 
 @Component({
@@ -23,7 +26,18 @@ interface MultipleInputProps extends FormlyFieldProps {
   styleUrls: ['./formly-field-multiple-input.component.scss'],
 })
 export class FormlyFieldMultipleInputComponent extends FieldType<FieldTypeConfig<MultipleInputProps>> implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+
+  get slider() {
+    return resolveNumericSlider(this.props.numericSlider, this.field, this.props.integer);
+  }
+
   ngOnInit(): void {
+    if (this.props.numericSlider?.references) {
+      this.formControl.root.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.changeDetector.markForCheck());
+    }
     if (!this.formControl.value || typeof this.formControl.value !== 'object' || Array.isArray(this.formControl.value)) {
       this.formControl.setValue({}, { emitEvent: false });
     }

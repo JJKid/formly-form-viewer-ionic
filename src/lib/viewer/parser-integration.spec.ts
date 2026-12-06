@@ -415,4 +415,24 @@ describe('Ionic viewer with published parser output', () => {
     expect(viewer.model['SLIDE']).toEqual({ R: '12' });
   });
 
+  it('updates a slider bound from an earlier answer without overwriting its saved value', () => {
+    render([
+      { id: 'limit', code: 'LIMIT', type: 'number', label: 'Limit' },
+      { id: 'slider', code: 'SLIDE', type: 'multiple-input', label: 'Slider',
+        subquestions: [{ code: 'R', label: 'Value' }], responseValidation: { numericText: true },
+        rendering: { numericSlider: { min: 0, max: 100, step: 2, references: { max: [{ fieldCode: 'LIMIT' }, 2, { operator: '*' }] } } } },
+    ]);
+    const range = () => fixture.nativeElement.querySelector('input[type="range"]') as HTMLInputElement;
+    viewer.form.get('LIMIT')!.setValue(10);
+    fixture.detectChanges();
+    expect(range().max).toBe('20');
+    range().value = '12';
+    range().dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    viewer.form.get('LIMIT')!.setValue(5);
+    fixture.detectChanges();
+    expect(range().max).toBe('10');
+    expect(viewer.model['SLIDE']).toEqual({ R: '12' });
+  });
+
 });
