@@ -17,6 +17,7 @@ interface CheckboxWithTextProps extends FormlyFieldProps {
   help?: string;
   options?: CheckboxWithTextOption[];
   otherWithComment?: boolean;
+  commentResponseKeys?: Record<string, string>;
   otherPlaceholder?: string;
   otherResponse?: SurveyStructureOtherResponse;
   responseEncoding?: SurveyStructureResponseEncoding;
@@ -243,9 +244,7 @@ export class FormlyFieldCheckboxWithTextComponent extends FieldType<FieldTypeCon
     if (!this.model || !this.fieldKey) {
       return '';
     }
-    const key = optionCode === this.otherOptionCode
-      ? this.props.otherResponse?.commentResponseKey ?? `${this.fieldKey}_OTHER_comment`
-      : `${this.fieldKey}_${optionCode}_comment`;
+    const key = this.commentKey(optionCode);
     return `${(this.model as Record<string, unknown>)[key] ?? ''}`;
   }
 
@@ -253,10 +252,14 @@ export class FormlyFieldCheckboxWithTextComponent extends FieldType<FieldTypeCon
     if (!this.model || !this.fieldKey) {
       return;
     }
-    const key = optionCode === this.otherOptionCode
-      ? this.props.otherResponse?.commentResponseKey ?? `${this.fieldKey}_OTHER_comment`
-      : `${this.fieldKey}_${optionCode}_comment`;
+    const key = this.commentKey(optionCode);
     (this.model as Record<string, unknown>)[key] = comment;
+  }
+
+  private commentKey(code: string): string {
+    return code === this.otherOptionCode
+      ? this.props.otherResponse?.commentResponseKey ?? `${this.fieldKey}_OTHER_comment`
+      : this.props.commentResponseKeys?.[code] ?? `${this.fieldKey}_${code}_comment`;
   }
 
   private get fieldKey(): string | null {

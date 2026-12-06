@@ -19,6 +19,7 @@ interface SelectInlineProps extends FormlyFieldProps {
   otherWithComment?: boolean;
   otherPlaceholder?: string;
   commentWithSelection?: boolean;
+  commentResponseKey?: string;
   commentPlaceholder?: string;
   otherResponse?: SurveyStructureOtherResponse;
   responseEncoding?: SurveyStructureResponseEncoding;
@@ -217,7 +218,7 @@ export class FormlyFieldSelectInlineComponent extends FieldType<FieldTypeConfig<
 
   private resolveOtherCommentModelKey(): string | null {
     const baseKey = this.fieldKey;
-    if (!baseKey) {
+    if (!baseKey || !this.hasOtherOption) {
       return null;
     }
     return this.props.otherResponse?.textResponseKey ?? `${baseKey}_OTHER_value`;
@@ -239,7 +240,7 @@ export class FormlyFieldSelectInlineComponent extends FieldType<FieldTypeConfig<
     if (!baseKey) {
       return null;
     }
-    return `${baseKey}_comment`;
+    return this.props.commentResponseKey ?? `${baseKey}_comment`;
   }
 
   private syncMultipleFlatKeys(selectedValues: string[]): void {

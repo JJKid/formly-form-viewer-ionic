@@ -435,4 +435,37 @@ describe('Ionic viewer with published parser output', () => {
     expect(viewer.model['SLIDE']).toEqual({ R: '12' });
   });
 
+  it('renders LimeSurvey button-choice questions instead of leaving their controls blank', () => {
+    render([
+      { id: 'yes', code: 'Y', type: 'yes-no', label: 'Yes or no',
+        options: [{ code: 'Y', label: 'Sí' }, { code: 'N', label: 'No' }], rendering: { widget: 'button-group' } },
+      { id: 'gender', code: 'G', type: 'gender', label: 'Gender',
+        options: [{ code: 'F', label: 'Femenino' }, { code: 'M', label: 'Masculino' }],
+        rendering: { widget: 'button-group' } },
+    ]);
+    const radios = [...fixture.nativeElement.querySelectorAll('app-formly-field-n-option-radio ion-radio')];
+    expect(radios.map(radio => radio.value)).toEqual(['Y', 'N', 'F', 'M']);
+  });
+
+  it('uses native comment response keys and omits Other when a question has no Other option', () => {
+    render([
+      { id: 'list', code: 'LIST', type: 'list-with-comment', label: 'List',
+        options: [{ code: 'A', label: 'A' }], commentResponseKey: 'LIST_comment' },
+      { id: 'multiple', code: 'MULTI', type: 'multiple-choice-with-comments', label: 'Multiple',
+        options: [{ code: 'SQ01', label: 'SQ01', commentResponseKey: 'MULTI_SQ01comment' }] },
+    ]);
+    const list = fixture.nativeElement.querySelector('formly-field-select-inline ion-checkbox');
+    const multi = fixture.nativeElement.querySelector('formly-field-checkbox-with-text ion-checkbox');
+    for (const element of [list, multi]) {
+      element.dispatchEvent(new CustomEvent('ionChange', { detail: { checked: true, value: 'A' }, bubbles: true }));
+    }
+    fixture.detectChanges();
+    const comment = fixture.nativeElement.querySelector('formly-field-checkbox-with-text ion-input');
+    comment.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'A LimeSurvey comment' }, bubbles: true }));
+    fixture.detectChanges();
+    expect(viewer.model['MULTI_SQ01comment']).toBe('A LimeSurvey comment');
+    expect(viewer.model['MULTI_SQ01_comment']).toBeUndefined();
+    expect(viewer.model['LIST_OTHER_value']).toBeUndefined();
+  });
+
 });

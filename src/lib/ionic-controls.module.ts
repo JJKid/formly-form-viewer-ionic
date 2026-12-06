@@ -29,6 +29,7 @@ export function withFormlyIonicControls(): ConfigOption {
     { name: 'matrix', component: FormlyFieldMatrixComponent },
     { name: 'multiple-input', component: FormlyFieldMultipleInputComponent },
     { name: 'nOptionRadio', component: FormlyFieldNOptionRadioComponent },
+    { name: 'rating', component: FormlyFieldNOptionRadioComponent },
     { name: 'ranking', component: FormlyFieldRankingComponent },
     { name: 'repeat', component: FormlyFieldRepeatComponent },
     { name: 'selectInline', component: FormlyFieldSelectInlineComponent },
