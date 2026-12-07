@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { FieldType, FieldTypeConfig, FormlyFieldProps } from '@ngx-formly/core';
 import type { SurveyStructureMatrix, SurveyStructureOption, SurveyStructureResponseEncoding } from 'survey-structure';
-import { getMatrixResponseValue, setMatrixResponseValue, isMatrixSelection, encodeMatrixSelection } from 'formly-form-parser';
+import { getMatrixResponseValue, setMatrixResponseValue, getDisplayedMatrixRows, getVisibleMatrixColumns, getVisibleMatrixScaleOptions, isMatrixCellVisible, isMatrixSelection, encodeMatrixSelection } from 'formly-form-parser';
 
-interface MatrixProps extends FormlyFieldProps {
+interface MatrixProps extends FormlyFieldProps, Record<string, unknown> {
   locale?: string;
   help?: string;
   matrix: SurveyStructureMatrix;
@@ -19,22 +19,40 @@ interface MatrixProps extends FormlyFieldProps {
 export class FormlyFieldMatrixComponent extends FieldType<FieldTypeConfig<MatrixProps>> implements OnInit {
   get noAnswerLabel(): string { return String(this.props['locale'] ?? 'en').startsWith('es') ? 'Sin respuesta' : 'No answer'; }
   get matrixModel(): SurveyStructureMatrix { return this.props.matrix; }
-  get rows(): SurveyStructureOption[] { return this.matrixModel.rows; }
-  get columns(): SurveyStructureOption[] { return this.matrixModel.columns; }
+  get rows(): SurveyStructureOption[] { return getDisplayedMatrixRows(this.props); }
+  get columns(): SurveyStructureOption[] { return getVisibleMatrixColumns(this.props); }
   isSingleMode(): boolean { return this.matrixModel.mode === 'single'; }
   isMultipleMode(): boolean { return this.matrixModel.mode === 'multiple'; }
   isTextMode(): boolean { return this.matrixModel.mode === 'text'; }
   isNumberMode(): boolean { return this.matrixModel.mode === 'number'; }
   isDualMode(): boolean { return this.matrixModel.mode === 'dual-single'; }
+  get numericChoices(): number[] | undefined {
+    const matrix = this.props.matrix;
+    return matrix?.mode === 'number' ? matrix.numericChoices : undefined;
+  }
+
+  cellDisplayed(row: string, column: string): boolean {
+    return isMatrixCellVisible(this.props, row, column, true);
+  }
+
+  cellDisabled(row: string, column: string): boolean {
+    return this.formControl.disabled || !isMatrixCellVisible(this.props, row, column);
+  }
+
+  onNumericChoice(row: string, column: string, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.writeCell(row, column, value === '' ? null : Number(value));
+  }
+
   scaleOptions(code: string): SurveyStructureOption[] {
-    return this.matrixModel.mode === 'dual-single' ? this.matrixModel.columns.find(column => column.code === code)?.options ?? [] : [];
+    return getVisibleMatrixScaleOptions(this.props, code);
   }
 
   /** Hydrate only answers that exist. Mounting a field does not answer its cells. */
   ngOnInit(): void {
     let answer = this.formControl.value;
-    for (const row of this.rows) {
-      for (const column of this.isSingleMode() ? [undefined] : this.columns.map(item => item.code)) {
+    for (const row of this.props.matrix?.rows ?? []) {
+      for (const column of this.isSingleMode() ? [undefined] : (this.props.matrix?.columns ?? []).map(item => item.code)) {
         const flatKey = this.flatKey(row.code, column);
         const nested = getMatrixResponseValue(answer, row.code, column);
         const value = nested !== undefined ? nested : this.model?.[flatKey];
@@ -77,7 +95,7 @@ export class FormlyFieldMatrixComponent extends FieldType<FieldTypeConfig<Matrix
     return [String(this.field.key), row, column].filter(value => value !== undefined).join('_');
   }
   private writeCell(row: string, column: string | undefined, value: string | number | boolean | null): void {
-    if (this.formControl.disabled) return;
+    if (this.cellDisabled(row, column ?? String(value))) return;
     this.formControl.setValue(setMatrixResponseValue(this.formControl.value, row, column, value));
     this.formControl.markAsDirty();
     this.formControl.markAsTouched();
