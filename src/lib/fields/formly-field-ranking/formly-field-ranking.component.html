@@ -2,12 +2,12 @@
   <ion-list-header *ngIf="props.label">{{ props.label }}</ion-list-header>
   <ion-note class="formly-ranking-description" *ngIf="props.help">{{ props.help }}</ion-note>
 
-  <h3>{{ spanish ? 'Opciones disponibles' : 'Available items' }}</h3>
+  <h3>{{ props['rankingAvailableLabel'] || (spanish ? 'Opciones disponibles' : 'Available items') }}</h3>
   <ion-item *ngFor="let option of availableOptions" button [disabled]="formControl.disabled || option.disabled" (click)="addOption(option)">
     <ion-label>{{ option.label }}</ion-label>
     <span slot="end" aria-hidden="true">+</span>
   </ion-item>
-  <h3>{{ spanish ? 'Tu orden' : 'Your ranking' }}</h3>
+  <h3>{{ props['rankingSelectedLabel'] || (spanish ? 'Tu orden' : 'Your ranking') }}</h3>
   <p *ngIf="!rankingOptions.length">{{ spanish ? 'Selecciona una opción para comenzar. Ninguna respuesta está elegida todavía.' : 'Select an item to start. No answer has been selected yet.' }}</p>
 
   <div

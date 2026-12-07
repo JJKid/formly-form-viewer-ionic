@@ -34,6 +34,8 @@ describe('FormlyFieldRankingComponent', () => {
         Q_RANK: formControl,
       }),
       props: {
+        rankingAvailableLabel: 'Opciones del catálogo',
+        rankingSelectedLabel: 'Orden elegido',
         options: [
           { code: 'SQ001', value: 'SQ001', label: 'First' },
           { code: 'SQ002', value: 'SQ002', label: 'Second' },
@@ -67,6 +69,8 @@ describe('FormlyFieldRankingComponent', () => {
     expect(() => fixture.detectChanges()).not.toThrow();
     // Let Ionic finish hydrating its elements before TestBed removes the fixture.
     await fixture.whenStable();
+    const headings = [...fixture.nativeElement.querySelectorAll('h3')].map(heading => heading.textContent.trim());
+    expect(headings).toEqual(['Opciones del catálogo', 'Orden elegido']);
 
     const renderedOptions = fixture.nativeElement.querySelectorAll('.formly-ranking-item');
     expect(renderedOptions.length).toBe(3);

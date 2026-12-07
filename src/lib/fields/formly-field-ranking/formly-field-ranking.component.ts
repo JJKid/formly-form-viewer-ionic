@@ -13,6 +13,8 @@ interface RankingProps extends FormlyFieldProps {
   locale?: string;
   label?: string;
   help?: string;
+  rankingAvailableLabel?: string;
+  rankingSelectedLabel?: string;
   options?: RankingOption[];
 }
 
