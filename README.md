@@ -50,7 +50,7 @@ The host must set `saving` before asynchronous persistence and clear it after th
 
 ## Verification
 
-The dependency manifest and lockfile target npm releases. The current checks used the exact local release archives for `survey-structure@3.0.0` and `formly-form-parser@2.0.0`; their archive checksums are recorded in the lockfile. A fresh `npm ci` requires those releases to be available on npm. Publication is paused. Do not substitute older releases or bypass peer dependency checks.
+The dependency manifest and lockfile target npm releases. The current checks used the exact local release archives for `survey-structure@2.2.0` and `formly-form-parser@1.2.0`; their archive checksums are recorded in the lockfile. A fresh `npm ci` requires those releases to be available on npm. Publication is paused. Do not substitute older releases or bypass peer dependency checks.
 
 ```sh
 npm run test:ci

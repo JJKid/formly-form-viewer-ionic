@@ -14,4 +14,7 @@
   <div class="formly-panel-wrapper__control">
     <ng-container #fieldComponent></ng-container>
   </div>
+  <div *ngIf="showError" class="formly-panel-wrapper__error" role="alert">
+    <formly-validation-message [field]="field"></formly-validation-message>
+  </div>
 </div>

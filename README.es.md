@@ -50,7 +50,7 @@ La aplicación debe activar `saving` antes de persistir de forma asíncrona y de
 
 ## Verificación
 
-El manifiesto y el lockfile apuntan a versiones npm. Las comprobaciones actuales usaron los archivos de publicación locales exactos de `survey-structure@3.0.0` y `formly-form-parser@2.0.0`; sus checksums están registrados en el lockfile. Una instalación limpia con `npm ci` requiere que esas versiones estén disponibles en npm. La publicación está pausada. No sustituya versiones anteriores ni omita la comprobación de peer dependencies.
+El manifiesto y el lockfile apuntan a versiones npm. Las comprobaciones actuales usaron los archivos de publicación locales exactos de `survey-structure@2.2.0` y `formly-form-parser@1.2.0`; sus checksums están registrados en el lockfile. Una instalación limpia con `npm ci` requiere que esas versiones estén disponibles en npm. La publicación está pausada. No sustituya versiones anteriores ni omita la comprobación de peer dependencies.
 
 ```sh
 npm run test:ci

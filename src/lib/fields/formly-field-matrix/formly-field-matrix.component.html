@@ -22,14 +22,14 @@
           <th scope="row" class="formly-matrix-cell formly-matrix-row-header">{{ row.label }}</th>
           <ng-container *ngFor="let column of columns">
             <td *ngFor="let option of scaleOptions(column.code)" class="formly-matrix-cell">
-              <input type="radio" [disabled]="formControl.disabled" class="formly-matrix-native-radio"
+              <input *ngIf="cellDisplayed(row.code, column.code)" type="radio" [disabled]="cellDisabled(row.code, column.code)" class="formly-matrix-native-radio"
                 [name]="field.id + '_' + row.code + '_' + column.code"
                 [checked]="textValue(row.code, column.code) === option.code"
                 [attr.aria-label]="row.label + ' — ' + column.label + ' — ' + option.label"
                 (change)="selectScaleOption(row.code, column.code, option.code)" />
             </td>
             <td *ngIf="!props.required" class="formly-matrix-cell">
-              <input type="radio" [disabled]="formControl.disabled" class="formly-matrix-native-radio"
+              <input *ngIf="cellDisplayed(row.code, column.code)" type="radio" [disabled]="cellDisabled(row.code, column.code)" class="formly-matrix-native-radio"
                 [name]="field.id + '_' + row.code + '_' + column.code"
                 [checked]="textValue(row.code, column.code) === ''"
                 [attr.aria-label]="row.label + ' — ' + column.label + ' — ' + noAnswerLabel"
@@ -55,14 +55,21 @@
             <span class="formly-matrix-row-label" [attr.title]="row.label">{{ row.label }}</span>
           </th>
           <td class="formly-matrix-cell" *ngFor="let column of columns">
-            <input *ngIf="isNumberMode()" type="number" [disabled]="formControl.disabled"
-              [attr.min]="props.min" [attr.max]="props.max" [value]="textValue(row.code, column.code)"
+            <ng-container *ngIf="cellDisplayed(row.code, column.code)">
+            <select *ngIf="numericChoices as choices" [value]="textValue(row.code, column.code)"
+              [disabled]="cellDisabled(row.code, column.code)" [attr.aria-label]="row.label + ' - ' + column.label"
+              (change)="onNumericChoice(row.code, column.code, $event)">
+              <option value="">{{ noAnswerLabel }}</option>
+              <option *ngFor="let choice of choices" [value]="choice" [selected]="textValue(row.code, column.code) === '' + choice">{{ choice }}</option>
+            </select>
+            <input *ngIf="isNumberMode() && !numericChoices" type="number" [disabled]="cellDisabled(row.code, column.code)"
+              [attr.min]="props.min" [attr.max]="props.max" [attr.step]="props.step ?? 'any'" [value]="textValue(row.code, column.code)"
               [attr.aria-label]="row.label + ' - ' + column.label" (input)="onAdvancedInput(row.code, column.code, $event)" />
             <input
               *ngIf="isSingleMode()"
               type="radio"
               class="formly-matrix-native-radio"
-              [disabled]="formControl.disabled"
+              [disabled]="cellDisabled(row.code, column.code)"
               [name]="'matrix_' + field.key + '_' + row.code"
               [attr.aria-label]="row.label + ' - ' + column.label"
               [checked]="isSelected(row.code, column.code)"
@@ -71,7 +78,7 @@
 
             <ion-checkbox
               *ngIf="isMultipleMode()"
-              [disabled]="formControl.disabled"
+              [disabled]="cellDisabled(row.code, column.code)"
               [checked]="isChecked(row.code, column.code)"
               [attr.aria-label]="row.label + ' - ' + column.label"
               (ionChange)="onCheckboxChange(row.code, column.code, $event)"
@@ -81,11 +88,12 @@
               *ngIf="isTextMode()"
               type="text"
               class="formly-matrix-text-input"
-              [disabled]="formControl.disabled"
+              [disabled]="cellDisabled(row.code, column.code)"
               [value]="textValue(row.code, column.code)"
               [attr.aria-label]="row.label + ' - ' + column.label"
               (input)="onTextInput(row.code, column.code, $event)"
             />
+            </ng-container>
           </td>
         </tr>
       </tbody>

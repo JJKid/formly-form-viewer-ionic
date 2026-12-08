@@ -10,7 +10,7 @@
       </div>
 
       <div class="ffv-actions" *ngIf="showSubmitButton && !hasStepperLayout">
-        <ion-button type="submit" [disabled]="submitting" class="ffv-submit-button">{{ submitLabel }}</ion-button>
+        <ion-button type="submit" [disabled]="submitting || timerBlocksSubmit" class="ffv-submit-button">{{ submitLabel }}</ion-button>
       </div>
       </fieldset>
     </form>

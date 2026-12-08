@@ -1,4 +1,4 @@
-import { buildFormlyMatrixValidators, buildFormlySelectionValidators, buildFormlyScalarValidators, removeHiddenMatrixResponses } from 'formly-form-parser';
+import { buildFormlyMatrixValidators, buildFormlySelectionValidators, buildFormlyScalarValidators, removeHiddenMatrixResponses, isFormlyTimerNavigationBlocked } from 'formly-form-parser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -62,12 +62,16 @@ export class FormlyViewerComponent implements OnChanges {
   }
 
   onSubmit(): void {
-    if (this.submitting) return;
+    if (this.submitting || this.timerBlocksSubmit) return;
     this.form.markAllAsTouched();
     if (!this.form.valid) {
       return;
     }
     this.submitForm.emit(removeHiddenMatrixResponses(this.model, this.effectiveFields));
+  }
+
+  get timerBlocksSubmit(): boolean {
+    return this.effectiveFields.some(field => isFormlyTimerNavigationBlocked(field, 'next'));
   }
 
   get resolvedLocale(): string {
@@ -114,7 +118,7 @@ export class FormlyViewerComponent implements OnChanges {
     const cloned: FormlyFieldConfig = {
       ...field,
       type: typeName || field.type,
-      wrappers: this.resolveEffectiveWrappers(typeName, field.wrappers),
+      wrappers: this.resolveEffectiveWrappers(typeName, field.wrappers, !!field.props?.['questionTimer']),
       props,
     };
 
@@ -156,7 +160,12 @@ export class FormlyViewerComponent implements OnChanges {
     return subtype || undefined;
   }
 
-  private resolveEffectiveWrappers(typeName: string, wrappers: FormlyFieldConfig['wrappers']): FormlyFieldConfig['wrappers'] {
+  private resolveEffectiveWrappers(typeName: string, wrappers: FormlyFieldConfig['wrappers'], timed: boolean): FormlyFieldConfig['wrappers'] {
+    const regular = this.resolveRendererWrappers(typeName, wrappers?.filter(wrapper => wrapper !== 'question-timer'));
+    return timed ? ['question-timer', ...(regular ?? [])] : regular;
+  }
+
+  private resolveRendererWrappers(typeName: string, wrappers: FormlyFieldConfig['wrappers']): FormlyFieldConfig['wrappers'] {
     if (this.plainRendererTypes.has(typeName)) {
       return [];
     }
