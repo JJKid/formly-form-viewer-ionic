@@ -1,4 +1,4 @@
-import { buildFormlyMatrixValidators, buildFormlySelectionValidators, buildFormlyScalarValidators, removeHiddenMatrixResponses } from 'formly-form-parser';
+import { isFormlyTimerNavigationBlocked, runtimeFormlyValidators, hasFormlyStepper, removeHiddenMatrixResponses } from 'formly-form-parser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -56,13 +56,17 @@ export class FormlyViewerComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['fields'] || changes['locale'] || changes['defaultLocale']) {
-      this.effectiveFields = this.sanitizeFieldsForRuntime(this.withLocaleAndWrappers(this.fields, this.resolvedLocale));
-      this.hasStepperLayout = this.detectStepper(this.effectiveFields);
+      this.effectiveFields = this.withLocaleAndWrappers(this.fields, this.resolvedLocale);
+      this.hasStepperLayout = hasFormlyStepper(this.effectiveFields);
     }
   }
 
+  get timerBlocksSubmit(): boolean {
+    return this.effectiveFields.some(field => isFormlyTimerNavigationBlocked(field, 'next'));
+  }
+
   onSubmit(): void {
-    if (this.submitting) return;
+    if (this.submitting || this.timerBlocksSubmit) return;
     this.form.markAllAsTouched();
     if (!this.form.valid) {
       return;
@@ -79,28 +83,12 @@ export class FormlyViewerComponent implements OnChanges {
     return this.submitButtonLabel ?? getFormlyViewerUiMessages(this.resolvedLocale).submitLabel;
   }
 
-  private detectStepper(fields: FormlyFieldConfig[] | null | undefined): boolean {
-    if (!Array.isArray(fields)) {
-      return false;
-    }
-
-    return fields.some((field) => {
-      if (field?.type === 'stepper') {
-        return true;
-      }
-      if (Array.isArray(field?.fieldGroup)) {
-        return this.detectStepper(field.fieldGroup);
-      }
-      return false;
-    });
-  }
-
   private withLocaleAndWrappers(fields: FormlyFieldConfig[] | null | undefined, locale: string): FormlyFieldConfig[] {
     if (!Array.isArray(fields)) {
       return [];
     }
 
-    return fields.map((field) => this.cloneField(field, locale));
+    return fields.filter(field => !!field && typeof field === 'object').map((field) => this.cloneField(field, locale));
   }
 
   private cloneField(field: FormlyFieldConfig, locale: string): FormlyFieldConfig {
@@ -116,6 +104,7 @@ export class FormlyViewerComponent implements OnChanges {
       type: typeName || field.type,
       wrappers: this.resolveEffectiveWrappers(typeName, field.wrappers),
       props,
+      ...runtimeFormlyValidators(field, props),
     };
 
     if (Array.isArray(field.fieldGroup)) {
@@ -166,7 +155,9 @@ export class FormlyViewerComponent implements OnChanges {
       : wrappers;
 
     if (Array.isArray(normalized) && normalized.length > 0) {
-      return [...new Set(normalized)];
+      const result = [...new Set(normalized)];
+      if (result.length === 1 && result[0] === 'question-timer' && this.viewerWrappedTypes.has(typeName)) result.push('panel');
+      return result;
     }
 
     if (this.viewerWrappedTypes.has(typeName)) {
@@ -174,88 +165,5 @@ export class FormlyViewerComponent implements OnChanges {
     }
 
     return normalized;
-  }
-
-  private sanitizeFieldsForRuntime(fields: FormlyFieldConfig[] | null | undefined): FormlyFieldConfig[] {
-    if (!Array.isArray(fields)) {
-      return [];
-    }
-
-    return fields
-      .filter((field): field is FormlyFieldConfig => !!field && typeof field === 'object')
-      .map((field) => this.sanitizeFieldForRuntime(field));
-  }
-
-  private sanitizeFieldForRuntime(field: FormlyFieldConfig): FormlyFieldConfig {
-    const sanitized: FormlyFieldConfig = {
-      ...field,
-      validators: {
-        ...this.sanitizeValidatorContainer(field.validators),
-        ...buildFormlySelectionValidators(field.props),
-        ...buildFormlyMatrixValidators(field.props),
-        ...buildFormlyScalarValidators(field.props),
-      },
-      asyncValidators: this.sanitizeValidatorContainer(field.asyncValidators),
-    };
-
-    if (Array.isArray(field.fieldGroup)) {
-      sanitized.fieldGroup = this.sanitizeFieldsForRuntime(field.fieldGroup);
-    }
-
-    if (field.fieldArray && typeof field.fieldArray === 'object') {
-      sanitized.fieldArray = this.sanitizeFieldForRuntime(field.fieldArray as FormlyFieldConfig);
-    }
-
-    return sanitized;
-  }
-
-  private sanitizeValidatorContainer(container: unknown): Record<string, unknown> | undefined {
-    if (!container || typeof container !== 'object' || Array.isArray(container)) {
-      return undefined;
-    }
-
-    const sanitized: Record<string, unknown> = { ...(container as Record<string, unknown>) };
-    const validation = sanitized['validation'];
-    if (Array.isArray(validation)) {
-      const filtered = validation.filter((entry) => this.isUsableValidatorEntry(entry));
-      if (filtered.length > 0) {
-        sanitized['validation'] = filtered;
-      } else {
-        delete sanitized['validation'];
-      }
-    } else if (validation !== undefined && !this.isUsableValidatorEntry(validation)) {
-      delete sanitized['validation'];
-    }
-
-    Object.keys(sanitized).forEach((key) => {
-      if (key === 'validation') {
-        return;
-      }
-      if (!this.isUsableValidatorEntry(sanitized[key])) {
-        delete sanitized[key];
-      }
-    });
-
-    return Object.keys(sanitized).length > 0 ? sanitized : undefined;
-  }
-
-  private isUsableValidatorEntry(entry: unknown): boolean {
-    if (typeof entry === 'function') {
-      return true;
-    }
-    if (typeof entry === 'string') {
-      return entry.trim().length > 0;
-    }
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      return false;
-    }
-
-    const validator = entry as Record<string, unknown>;
-    const hasName = typeof validator['name'] === 'string' && validator['name'].trim().length > 0;
-    const expression = validator['expression'];
-    const validation = validator['validation'];
-    const hasExpression = typeof expression === 'function' || typeof expression === 'string';
-    const hasValidation = typeof validation === 'function' || typeof validation === 'string';
-    return hasName || hasExpression || hasValidation;
   }
 }

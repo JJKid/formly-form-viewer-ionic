@@ -12,56 +12,7 @@ interface MultipleInputRowDescriptor {
   label: string;
 }
 
-export function isStepValid(step: FormlyFieldConfig | null): boolean {
-  if (!step) {
-    return false;
-  }
-
-  if (step.hide) {
-    return true;
-  }
-
-  if (Array.isArray(step.fieldGroup) && step.fieldGroup.length > 0) {
-    const childrenValid = step.fieldGroup.every((field) => isStepValid(field));
-    // Unkeyed wrappers (step/group containers) can hold parent/root controls.
-    // Those controls may include hidden or future-step required fields, which should
-    // not block the current step navigation.
-    if (!step.key) {
-      return childrenValid;
-    }
-    const ownControlValid = !step.formControl || step.formControl.disabled || step.formControl.valid;
-    return ownControlValid && childrenValid;
-  }
-
-  const ownControlValid = !step.formControl || step.formControl.disabled || step.formControl.valid;
-  return ownControlValid;
-}
-
-export function markCurrentStepTouched(step: FormlyFieldConfig | null): void {
-  if (!step) {
-    return;
-  }
-
-  if (step.formControl) {
-    step.formControl.markAsTouched();
-  }
-
-  if (Array.isArray(step.fieldGroup)) {
-    step.fieldGroup.forEach((child) => markCurrentStepTouched(child));
-  }
-}
-
-export function hasVisibleContent(field: FormlyFieldConfig | null | undefined): boolean {
-  if (!field || field.hide) {
-    return false;
-  }
-
-  if (Array.isArray(field.fieldGroup) && field.fieldGroup.length > 0) {
-    return field.fieldGroup.some((child) => hasVisibleContent(child));
-  }
-
-  return true;
-}
+export { isStepValid, markCurrentStepTouched, hasVisibleContent } from 'formly-form-parser';
 
 export function collectInvalidLeafIssues(field: FormlyFieldConfig | null | undefined, locale?: string, language?: string): StepperInvalidLeafIssue[] {
   if (!field || field.hide) {

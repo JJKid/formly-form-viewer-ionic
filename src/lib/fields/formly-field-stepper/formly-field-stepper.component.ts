@@ -1,7 +1,9 @@
+import { visibleFormlySteps } from 'formly-form-parser';
+import { isFormlyTimerNavigationBlocked, registerFormlyTimerAdvance } from 'formly-form-parser';
 import { Component, DoCheck, ElementRef, OnDestroy } from '@angular/core';
 import { FieldType, FieldTypeConfig, FormlyFieldConfig, FormlyFieldProps } from '@ngx-formly/core';
 import { getFormlyUiDictionary } from '../../i18n/formly-ui.i18n';
-import { collectInvalidLeafIssues, hasVisibleContent, isStepValid, markCurrentStepTouched } from './step-validation';
+import { collectInvalidLeafIssues, isStepValid, markCurrentStepTouched } from './step-validation';
 
 type CompletionState = 'completed_saved' | 'completed_preview_not_saved' | 'completed_screenout' | null;
 
@@ -77,7 +79,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   get canGoPrevious(): boolean {
-    if (!this.allowPrevious) {
+    if (isFormlyTimerNavigationBlocked(this.currentStep, 'previous', true) || !this.allowPrevious) {
       return false;
     }
     const activeIndex = this.activeStepIndex;
@@ -235,7 +237,15 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
     return `${this.props.locale ?? this.props.responseState?.language ?? ''}`.trim().toLowerCase().startsWith('es');
   }
 
+  private registered?: FormlyFieldConfig;
+  private unregister?: () => void;
+
+  get timerBlocksNext(): boolean {
+    return isFormlyTimerNavigationBlocked(this.currentStep, 'next', true);
+  }
+
   ngOnDestroy(): void {
+    this.unregister?.();
     this.cancelPendingNavigation();
   }
 
@@ -245,6 +255,18 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   ngDoCheck(): void {
+    if (this.field !== this.registered) {
+      this.unregister?.();
+      this.registered = this.field;
+      this.unregister = registerFormlyTimerAdvance(this.field, () => {
+        this.cancelPendingNavigation();
+        this.refreshStepStateSnapshots();
+        this.markCurrentStepTouched(this.currentStep);
+        if (this.timerBlocksNext || !this.isStepValid(this.currentStep)) return;
+        if (this.isLastStep) this.submitFromStepper();
+        else this.goNextIfAvailable();
+      });
+    }
     this.refreshStepStateSnapshots();
   }
 
@@ -271,7 +293,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   nextStep(): void {
-    if (this.navigationTimer) return;
+    if (this.navigationTimer || this.timerBlocksNext) return;
     const delayMs = Math.max(0, Number(this.props.navigationDelay ?? 0)) * 1000;
     if (delayMs > 0) {
       this.navigationTimer = setTimeout(() => {
@@ -283,7 +305,8 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
     this.goNextIfAvailable();
   }
 
-  submitFromStepper(event: Event): void {
+  submitFromStepper(event?: Event): void {
+    if (this.timerBlocksNext) return;
     const trigger = event?.target as HTMLElement | null;
     this.markCurrentStepTouched(this.currentStep);
     if (!this.form.valid) {
@@ -291,7 +314,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
     }
 
     if (this.canSaveResponses) {
-      const hostForm = trigger?.closest('form') as HTMLFormElement | null;
+      const hostForm = (trigger ?? this.hostElementRef.nativeElement).closest('form') as HTMLFormElement | null;
       hostForm?.requestSubmit();
       // The host confirms persistence; dispatch alone does not mean the answers were saved.
       return;
@@ -308,7 +331,7 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   trackByStep = (index: number): number => index;
 
   private goNextIfAvailable(): void {
-    if (!this.canGoNext) {
+    if (this.timerBlocksNext || !this.canGoNext) {
       return;
     }
     const activeIndex = this.activeStepIndex;
@@ -334,28 +357,10 @@ export class FormlyFieldStepperComponent extends FieldType<FieldTypeConfig<Stepp
   }
 
   private refreshStepStateSnapshots(): void {
-    const visibleIndexes: number[] = [];
-    this.steps.forEach((step, index) => {
-      if (hasVisibleContent(step)) {
-        visibleIndexes.push(index);
-      }
-    });
-
-    this.visibleStepIndexesSnapshot = visibleIndexes;
-
-    if (!visibleIndexes.length) {
-      this.activeStepIndexSnapshot = -1;
-      return;
-    }
-
-    if (visibleIndexes.includes(this.currentStepIndex)) {
-      this.activeStepIndexSnapshot = this.currentStepIndex;
-      return;
-    }
-
-    const nextVisible = visibleIndexes.find((index) => index > this.currentStepIndex);
-    this.activeStepIndexSnapshot = nextVisible ?? visibleIndexes[visibleIndexes.length - 1];
-    this.currentStepIndex = this.activeStepIndexSnapshot;
+    const { indexes, active } = visibleFormlySteps(this.steps, this.currentStepIndex);
+    this.visibleStepIndexesSnapshot = indexes;
+    this.activeStepIndexSnapshot = active;
+    if (active >= 0) this.currentStepIndex = active;
   }
 
   private scrollToTop(): void {

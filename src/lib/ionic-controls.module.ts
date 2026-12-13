@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 import { ConfigOption, FormlyModule } from '@ngx-formly/core';
 import { FormlyIonicModule } from '@ngx-formly/ionic';
 import { PanelWrapperModule } from './panel/panel-wrapper.module';
+import { IonicQuestionTimerComponent } from './viewer/question-timer.component';
 import { PanelWrapperComponent } from './panel/panel-wrapper.component';
 import { FormlyFieldCheckboxWithTextComponent } from './fields/formly-field-checkbox-with-text/formly-field-checkbox-with-text.component';
 import { FormlyFieldGenderComponent } from './fields/formly-field-gender/formly-field-gender.component';
@@ -30,7 +31,7 @@ export function withFormlyIonicControls(): ConfigOption {
     { name: 'repeat', component: FormlyFieldRepeatComponent },
     { name: 'selectInline', component: FormlyFieldSelectInlineComponent },
     { name: 'stepper', component: FormlyFieldStepperComponent },
-  ], wrappers: [{ name: 'panel', component: PanelWrapperComponent }] };
+  ], wrappers: [{ name: 'question-timer', component: IonicQuestionTimerComponent }, { name: 'panel', component: PanelWrapperComponent }] };
 }
 
 @NgModule({

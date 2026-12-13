@@ -1,9 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IonicModule } from '@ionic/angular';
 import { defineCustomElements } from '@ionic/core/loader';
 import { FormlyModule, FormlyFieldConfig, FormlyFormOptions } from '@ngx-formly/core';
-import { transformSurveyToFormly } from 'formly-form-parser';
+import { transformSurveyToFormly, generatePublicationFields } from 'formly-form-parser';
 import { parseSurveyStructure, SurveyStructureField, SurveyStructureMatrix } from 'survey-structure';
 import { FormlyIonicControlsModule, withFormlyIonicControls } from '../ionic-controls.module';
 import { FormlyViewerComponent } from './formly-form-viewer.component';
@@ -49,6 +49,34 @@ describe('Ionic viewer with published parser output', () => {
     fixture.componentRef.setInput('options', options);
     fixture.detectChanges();
   };
+  for (const action of ['advance', 'warn-and-advance', 'lock-answer'] as const) {
+    it('runs the parser timer with ' + action, fakeAsync(() => {
+      render([]);
+      const survey = parseSurveyStructure({
+        surveyStructureVersion: '2.2.0', id: 'test', settings: { layout: 'question' },
+        fields: [
+          { id: 't', code: 'T', label: 'Timed', type: 'short-text',
+            timer: { seconds: 3, action, disableNext: true, expiryMessage: 'Expired',
+              expiryMessageSeconds: 2, warnings: [{ secondsBeforeExpiry: 1, message: 'Warning' }] } },
+          { id: 'b', code: 'B', label: 'After', type: 'short-text' },
+        ],
+      });
+      fixture.componentRef.setInput('fields', JSON.parse(JSON.stringify(generatePublicationFields(survey))));
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      if (!root.querySelector('[role=timer]')) click('.ls-stepper-primary');
+      expect(root.querySelector('[role=timer]')?.textContent).toContain('0:03');
+      expect(element<HTMLIonButtonElement>('.ls-stepper-actions .ls-stepper-primary').disabled).toBeTrue();
+      tick(2100); fixture.detectChanges();
+      expect(root.textContent).toContain('Warning');
+      tick(1000); fixture.detectChanges();
+      if (action !== 'advance') expect(root.textContent).toContain('Expired');
+      if (action === 'warn-and-advance') { tick(2000); fixture.detectChanges(); }
+      if (action === 'lock-answer') expect(root.querySelector('[inert]')).toBeTruthy();
+      else expect(root.querySelector('ffv-ionic-timer')).toBeNull();
+      fixture.destroy();
+    }));
+  }
   const element = <T extends HTMLElement>(selector: string, index = 0): T => {
     const result = fixture.nativeElement.querySelectorAll(selector)[index] as T;
     expect(result).withContext(selector).toBeTruthy();

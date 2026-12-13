@@ -1,13 +1,7 @@
+import { rankingState, rankingCode, type RankingOption } from 'formly-form-parser';
 import { Component, OnInit } from '@angular/core';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FieldType, FieldTypeConfig, FormlyFieldProps } from '@ngx-formly/core';
-
-interface RankingOption {
-  code?: string;
-  label: string;
-  value: string;
-  disabled?: boolean;
-}
 
 interface RankingProps extends FormlyFieldProps {
   locale?: string;
@@ -25,27 +19,21 @@ interface RankingProps extends FormlyFieldProps {
 export class FormlyFieldRankingComponent extends FieldType<FieldTypeConfig<RankingProps>> implements OnInit {
   get spanish(): boolean { return String(this.props['locale'] ?? 'en').startsWith('es'); }
   ngOnInit(): void {
-    if (this.formControl.value != null) this.syncControlValue(this.resolveInitialOrder(), false);
+    if (this.formControl.value != null) this.syncControlValue(this.currentOrder, false);
   }
 
-  get rankingOptions(): RankingOption[] {
-    const byCode = new Map(this.rankingOptionSource.map((option) => [this.resolveOptionCode(option), option]));
-    return this.currentOrder
-      .map((code) => byCode.get(code))
-      .filter((option): option is RankingOption => !!option);
-  }
-
-  get availableOptions(): RankingOption[] {
-    return this.rankingOptionSource.filter(option => !this.currentOrder.includes(this.resolveOptionCode(option)));
-  }
+  private get ranking() { return rankingState(this.props.options, this.formControl.value); }
+  private get currentOrder() { return this.ranking.order; }
+  get rankingOptions(): RankingOption[] { return this.ranking.selected; }
+  get availableOptions(): RankingOption[] { return this.ranking.available; }
 
   addOption(option: RankingOption): void {
     if (this.formControl.disabled || option.disabled || !this.availableOptions.includes(option)) return;
-    this.syncControlValue([...this.currentOrder, this.resolveOptionCode(option)]);
+    this.syncControlValue([...this.currentOrder, rankingCode(option)]);
   }
 
   removeOption(index: number): void {
-    if (this.formControl.disabled) return;
+    if (this.formControl.disabled || this.rankingOptions[index]?.disabled) return;
     this.syncControlValue(this.currentOrder.filter((_, position) => position !== index));
   }
 
@@ -53,9 +41,7 @@ export class FormlyFieldRankingComponent extends FieldType<FieldTypeConfig<Ranki
     if (this.formControl.disabled || event.previousIndex === event.currentIndex) {
       return;
     }
-    const nextOrder = [...this.currentOrder];
-    moveItemInArray(nextOrder, event.previousIndex, event.currentIndex);
-    this.syncControlValue(nextOrder);
+    this.moveOption(event.previousIndex, event.currentIndex);
   }
 
   moveUp(index: number): void {
@@ -73,7 +59,7 @@ export class FormlyFieldRankingComponent extends FieldType<FieldTypeConfig<Ranki
   }
 
   trackByOption(index: number, option: RankingOption): string {
-    const optionCode = `${option?.code ?? option?.value ?? ''}`.trim();
+    const optionCode = rankingCode(option);
     return optionCode || String(index);
   }
 
@@ -95,28 +81,5 @@ export class FormlyFieldRankingComponent extends FieldType<FieldTypeConfig<Ranki
     this.formControl.markAsDirty();
     this.formControl.markAsTouched();
     this.formControl.updateValueAndValidity();
-  }
-
-  private resolveInitialOrder(): string[] {
-    const validCodes = this.rankingOptionSource
-      .map((option) => this.resolveOptionCode(option))
-      .filter((code) => !!code);
-    const currentValue = Array.isArray(this.formControl.value)
-      ? this.formControl.value.map((value) => `${value ?? ''}`.trim()).filter((value) => !!value)
-      : [];
-    const knownCurrent = currentValue.filter((code) => validCodes.includes(code));
-    return [...new Set(knownCurrent)];
-  }
-
-  private get rankingOptionSource(): RankingOption[] {
-    return Array.isArray(this.props.options) ? this.props.options : [];
-  }
-
-  private get currentOrder(): string[] {
-    return this.resolveInitialOrder();
-  }
-
-  private resolveOptionCode(option: RankingOption): string {
-    return `${option?.code ?? option?.value ?? ''}`.trim();
   }
 }

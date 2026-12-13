@@ -64,7 +64,7 @@
         class="ls-stepper-primary"
         *ngIf="canGoNext"
         (click)="nextStep()"
-        [disabled]="!isStepValid(currentStep)"
+        [disabled]="timerBlocksNext || !isStepValid(currentStep)"
       >
         {{ nextButtonLabel }}
       </ion-button>
@@ -73,7 +73,7 @@
         *ngIf="isLastStep"
         type="button"
         class="ls-stepper-primary"
-        [disabled]="!isStepValid(currentStep)"
+        [disabled]="timerBlocksNext || !isStepValid(currentStep)"
         (click)="submitFromStepper($event)"
       >
         {{ submitButtonLabel }}
