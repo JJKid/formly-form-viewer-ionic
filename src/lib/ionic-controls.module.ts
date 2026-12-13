@@ -24,6 +24,7 @@ export function withFormlyIonicControls(): ConfigOption {
     { name: 'gender', component: FormlyFieldGenderComponent },
     { name: 'matrix', component: FormlyFieldMatrixComponent },
     { name: 'multiple-input', component: FormlyFieldMultipleInputComponent },
+    { name: 'rating', component: FormlyFieldNOptionRadioComponent },
     { name: 'nOptionRadio', component: FormlyFieldNOptionRadioComponent },
     { name: 'ranking', component: FormlyFieldRankingComponent },
     { name: 'repeat', component: FormlyFieldRepeatComponent },

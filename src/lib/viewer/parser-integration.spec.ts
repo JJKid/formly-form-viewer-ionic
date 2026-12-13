@@ -34,6 +34,13 @@ describe('Ionic viewer with published parser output', () => {
     }],
   }).fields[0];
 
+  it('presents button-group choices from a rating publication without changing their codes', () => {
+    fixture = TestBed.createComponent(FormlyViewerComponent);
+    fixture.componentRef.setInput('fields', [{key:'Q', type:'rating',props:{label:'Choice',options:[{label:'Yes',value:'Y'},{label:'No',value:'N'}]}}]);
+    fixture.detectChanges();
+    const radios = fixture.nativeElement.querySelectorAll('ion-radio');
+    expect(Array.from(radios, (radio:any) => radio.value)).toEqual(['Y','N']);
+  });
   const render = (fields: SurveyStructureField[], model: Record<string, unknown> = {}, options: FormlyFormOptions = {}) => {
     fixture = TestBed.createComponent(FormlyViewerComponent);
     viewer = fixture.componentInstance;
