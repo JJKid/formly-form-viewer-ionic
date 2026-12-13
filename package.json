@@ -30,8 +30,8 @@
   },
   "dependencies": {
     "tslib": "^2.3.0",
-    "formly-form-parser": "2.0.0",
-    "survey-structure": "3.0.0"
+    "formly-form-parser": "1.2.0",
+    "survey-structure": "2.2.0"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "20.3.37",

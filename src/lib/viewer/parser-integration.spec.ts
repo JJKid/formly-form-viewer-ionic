@@ -19,10 +19,10 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   const publication = (fields: SurveyStructureField[]): FormlyFieldConfig[] => JSON.parse(JSON.stringify(
-    transformSurveyToFormly({ contractVersion: '2.0.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
+    transformSurveyToFormly({ surveyStructureVersion: '2.2.0', id: 'test', fields }, { typeMap: { custom: 'repeat' } }).formlyFields,
   ));
   const matrixField = (mode: SurveyStructureMatrix['mode']): SurveyStructureField => parseSurveyStructure({
-    contractVersion: '2.0.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
+    surveyStructureVersion: '2.2.0', id: 'test', fields: [{ id: 'matrix', code: 'MATRIX', type: 'matrix', label: 'Question 1',
       matrix: mode === 'dual-single'
         ? { mode, rows: [{ code: 'R1', label: 'Row 1' }], columns: [
           { code: 'S0', label: 'Scale 1', options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }] },
@@ -119,7 +119,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('restores numeric matrix validation after JSON and preserves zero and an explicit empty cell', () => {
-    render([{ ...matrixField('number'), validation: { min: 0, max: 3, integer: true } }]);
+    render([{ ...matrixField('number'), responseValidation: { min: 0, max: 3, integer: true } }]);
     inputValue('0', 'input[type="number"]');
     expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 0 } });
     expect(viewer.form.valid).toBeTrue();
@@ -166,7 +166,7 @@ describe('Ionic viewer with published parser output', () => {
 
   const ranking: SurveyStructureField = { id: 'rank', code: 'RANK', type: 'ranking', label: 'Ranking', required: true,
     options: [{ code: 'A1', label: 'Option 1' }, { code: 'A2', label: 'Option 2' }],
-    validation: { minSelections: 1, maxSelections: 1 } };
+    responseValidation: { minSelections: 1, maxSelections: 1 } };
 
   it('starts ranking unanswered and captures only the chosen subset with shared validation limits', () => {
     render([ranking]);
@@ -183,7 +183,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('keeps a preloaded partial ranking and allows reordering selected items', async () => {
-    render([{ ...ranking, validation: { maxSelections: 2 } }], { RANK: ['A2'] });
+    render([{ ...ranking, responseValidation: { maxSelections: 2 } }], { RANK: ['A2'] });
     await Promise.all(Array.from(fixture.nativeElement.querySelectorAll('ion-button') as NodeListOf<HTMLIonButtonElement>,
       button => button.componentOnReady()));
     expect(fixture.nativeElement.querySelectorAll('.formly-ranking-item').length).toBe(1);
@@ -234,7 +234,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('uses canonical defaults only when a captured answer is absent', () => {
-    const fields = parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+    const fields = parseSurveyStructure({ surveyStructureVersion: '2.2.0', id: 'test',
       fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
     }).fields;
     render(fields, { MATRIX: { R1: { C1: 0 } } });
@@ -243,7 +243,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('initializes a declared matrix default after JSON transport when no answer exists', () => {
-    render(parseSurveyStructure({ contractVersion: '2.0.0', id: 'test',
+    render(parseSurveyStructure({ surveyStructureVersion: '2.2.0', id: 'test',
       fields: [{ ...matrixField('number'), defaultValue: { R1: { C1: 2 } } }],
     }).fields);
     expect(viewer.model['MATRIX']).toEqual({ R1: { C1: 2 } });
@@ -263,7 +263,7 @@ describe('Ionic viewer with published parser output', () => {
   });
 
   it('restores integer validation from JSON and preserves literal punctuation', () => {
-    render([{ id: 'i', code: 'I.N[0]', type: 'number', label: 'Integer', validation: { integer: true } }]);
+    render([{ id: 'i', code: 'I.N[0]', type: 'number', label: 'Integer', responseValidation: { integer: true } }]);
     const control = viewer.form.get(['I.N[0]'])!;
     expect(control).toBeTruthy();
     const submitted = jasmine.createSpy('submitted'); viewer.submitForm.subscribe(submitted);
